@@ -29,7 +29,7 @@ const Header = () => {
           {user ? (
             <>
               <Button to="/sell">出品する</Button>
-              <Link to="/messages">メッセージ</Link>
+              <Button to="/messages">メッセージ</Button>
             </>
           ) : null}
         </nav>

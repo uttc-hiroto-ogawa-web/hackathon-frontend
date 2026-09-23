@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import Metadata from "./components/common/Metadata"
 import Header from "./components/common/Header";
 import Footer from "./components/common/Footer";
 import HomePage from "./pages/HomePage";
@@ -92,6 +93,7 @@ const AppRoutes = () => {
 function App() {
   return (
     <BrowserRouter>
+      <Metadata />
       <AuthProvider>
         <div className="app-container">
           <Header />
