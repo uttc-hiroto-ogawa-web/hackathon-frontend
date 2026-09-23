@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import Button from "./Button";
 
 const Header = () => {
   const { user, logout } = useAuth();
@@ -16,16 +17,18 @@ const Header = () => {
   return (
     <header className="header">
       <div className="header-inner">
-        <Link to="/" className="header-logo">
+        <Link to="/" variant="primary" className="header-logo">
           フリマアプリ
         </Link>
 
         <nav className="header-nav">
-          <Link to="/products">商品一覧</Link>
+          <Button href="/products" variant="secondary" className="header-link">
+            商品一覧
+          </Button>
 
           {user ? (
             <>
-              <Link to="/sell">出品する</Link>
+              <Button to="/sell">出品する</Button>
               <Link to="/messages">メッセージ</Link>
             </>
           ) : null}
@@ -34,29 +37,29 @@ const Header = () => {
         <div className="header-actions">
           {user ? (
             <div className="header-user-menu">
-              <button
+              <Button
                 type="button"
                 className="header-user-button"
                 onClick={() => setIsMenuOpen((prev) => !prev)}
               >
                 {user.displayName ?? "マイページ"}
-              </button>
+              </Button>
 
               {isMenuOpen && (
                 <div className="header-dropdown">
-                  <Link to="/mypage" onClick={() => setIsMenuOpen(false)}>
+                  <Button to="/mypage" onClick={() => setIsMenuOpen(false)}>
                     マイページ
-                  </Link>
-                  <button type="button" onClick={handleLogout}>
+                  </Button>
+                  <Button type="button" onClick={handleLogout}>
                     ログアウト
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
           ) : (
             <div className="header-auth-links">
-              <Link to="/login">ログイン</Link>
-              <Link to="/signup">新規登録</Link>
+              <Button to="/login">ログイン</Button>
+              <Button to="/signup">新規登録</Button>
             </div>
           )}
         </div>
