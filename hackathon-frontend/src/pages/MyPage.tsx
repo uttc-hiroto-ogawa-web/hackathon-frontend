@@ -1,6 +1,5 @@
 import { FC } from "react";
 import { Link } from "react-router-dom";
-import { action } from "../../.storybook/actions";
 import { Base, Heading, Stack, TabBar, TabItem, Text } from "smarthr-ui";
 import { ProductCard } from "../components/product/ProductCard";
 import { Loading } from "../components/common/Loading";
@@ -40,7 +39,8 @@ export const MyPage: FC = () => {
         <TabItem id="listed" onClick={action("listed")} selected>
           出品した商品
         </TabItem>
-        <TabItem id="liked" onClick={action("liked")} selected>
+//check
+        <TabItem id="liked" onClick={action("liked")} >
           いいねした商品
         </TabItem>
       </TabBar>
