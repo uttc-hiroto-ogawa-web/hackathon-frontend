@@ -2,10 +2,11 @@ import { FC, FormEvent, useState } from 'react';
 import {
   Base,
   Button,
-  FieldSet,
+  Fieldset,
   FormControl,
   Input,
-  Notification,
+  RequiredLabel,
+  ResponseMessage,
   Stack,
   Text,
 } from 'smarthr-ui';
@@ -42,7 +43,7 @@ export const PurchaseForm: FC<PurchaseFormProps> = ({
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap={1.5}>
         {errorMessage && (
-          <Notification type="error" title="入力エラー" message={errorMessage} />
+          <ResponseMessage status="error" >入力エラー</ResponseMessage>
         )}
         <Base padding={1}>
           <Stack gap={0.5}>
@@ -53,11 +54,11 @@ export const PurchaseForm: FC<PurchaseFormProps> = ({
             </Text>
           </Stack>
         </Base>
-        <FieldSet title="配送先情報" innerMargin={1}>
+        <Fieldset legend="配送先情報" helpMessage="配送情報を入力してください" innerMargin={1}>
           <FormControl
-            title="配送先住所"
-            htmlFor="shipping-address"
-            required
+            label="配送先住所"
+            id="shipping-address"
+            statusLabels={<RequiredLabel/>}
           >
             <Input
               id="shipping-address"
@@ -67,7 +68,7 @@ export const PurchaseForm: FC<PurchaseFormProps> = ({
               required
             />
           </FormControl>
-        </FieldSet>
+        </Fieldset>
         <Button type="submit" variant="primary" wide disabled={isSubmitting}>
           {isSubmitting ? '購入処理中...' : '購入を確定する'}
         </Button>

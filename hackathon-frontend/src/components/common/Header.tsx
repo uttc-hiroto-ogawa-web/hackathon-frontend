@@ -16,7 +16,7 @@ export const Header: FC = () => {
     <header className="app-header">
       <Cluster justify="space-between" align="center" className="app-header__inner">
         <Link to="/" className="app-header__logo">
-          <Heading type="screenTitle">次世代フリマ</Heading>
+          <Heading className="screenTitle">次世代フリマ</Heading>
         </Link>
         <Cluster gap={1} align="center">
           <Button variant="text" onClick={() => navigate('/products')}>

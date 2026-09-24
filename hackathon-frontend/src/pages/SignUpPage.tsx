@@ -9,7 +9,7 @@ export const SignUpPage: FC = () => {
   return (
     <Center className="auth-page">
       <Stack gap={1.5} className="auth-page__panel">
-        <Heading type="screenTitle">新規登録</Heading>
+        <Heading className="screenTitle">新規登録</Heading>
         <SignUpForm onSuccess={() => navigate('/')} />
         <Text size="S">
           すでにアカウントをお持ちの方は

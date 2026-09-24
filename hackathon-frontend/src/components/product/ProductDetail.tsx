@@ -30,7 +30,7 @@ export const ProductDetail: FC<ProductDetailProps> = ({
       />
       <Stack gap={1}>
         <Cluster justify="space-between" align="flex-start">
-          <Heading type="screenTitle">{product.title}</Heading>
+          <Heading className="screenTitle">{product.title}</Heading>
           <button
             type="button"
             className={`product-detail__like-button${isLiked ? ' is-liked' : ''}`}

@@ -2,10 +2,11 @@ import { ChangeEvent, FC, FormEvent, useState } from 'react';
 import {
   Button,
   Cluster,
-  FieldSet,
+  Fieldset,
   FormControl,
   Input,
-  Notification,
+  RequiredLabel,
+  ResponseMessage,
   Select,
   Stack,
   Textarea,
@@ -94,10 +95,10 @@ export const ProductForm: FC<ProductFormProps> = ({
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap={1.5}>
         {errorMessage && (
-          <Notification type="error" title="入力エラー" message={errorMessage} />
+          <ResponseMessage status="error">入力エラー</ResponseMessage>
         )}
-        <FieldSet title="商品情報" innerMargin={1}>
-          <FormControl title="商品画像" htmlFor="product-image">
+        <Fieldset legend="商品情報" helpMessage="商品情報を入力してください" innerMargin={1}>
+          <FormControl helpMessage="商品画像" label="product-image">
             <Cluster gap={1} align="center">
               <Input
                 id="product-image"
@@ -114,7 +115,7 @@ export const ProductForm: FC<ProductFormProps> = ({
               )}
             </Cluster>
           </FormControl>
-          <FormControl title="商品名" htmlFor="product-title" required>
+          <FormControl label="商品名" id="product-title" statusLabels={<RequiredLabel/>}>
             <Input
               id="product-title"
               width="100%"
@@ -123,7 +124,7 @@ export const ProductForm: FC<ProductFormProps> = ({
               required
             />
           </FormControl>
-          <FormControl title="価格（円）" htmlFor="product-price" required>
+          <FormControl label="価格（円）" id="product-price" statusLabels={<RequiredLabel/>}>
             <Input
               id="product-price"
               type="number"
@@ -135,7 +136,7 @@ export const ProductForm: FC<ProductFormProps> = ({
             />
           </FormControl>
           <Cluster gap={1.5}>
-            <FormControl title="カテゴリ" htmlFor="product-category">
+            <FormControl label="カテゴリ" id="product-category">
               <Select
                 id="product-category"
                 value={category}
@@ -145,7 +146,7 @@ export const ProductForm: FC<ProductFormProps> = ({
                 options={CATEGORY_OPTIONS}
               />
             </FormControl>
-            <FormControl title="商品の状態" htmlFor="product-condition">
+            <FormControl label="商品の状態" id="product-condition">
               <Select
                 id="product-condition"
                 value={condition}
@@ -157,9 +158,9 @@ export const ProductForm: FC<ProductFormProps> = ({
             </FormControl>
           </Cluster>
           <FormControl
-            title="商品説明"
-            htmlFor="product-description"
-            required
+            label="商品説明"
+            id="product-description"
+            statusLabels={<RequiredLabel/>}
             supplementaryMessage="AIによる自動生成文を編集して利用できます"
           >
             <Textarea
@@ -178,7 +179,7 @@ export const ProductForm: FC<ProductFormProps> = ({
             image={image}
             onGenerated={(text) => setDescription(text)}
           />
-        </FieldSet>
+        </Fieldset>
         <Button type="submit" variant="primary" wide disabled={isSubmitting}>
           {isSubmitting ? '出品中...' : 'この内容で出品する'}
         </Button>

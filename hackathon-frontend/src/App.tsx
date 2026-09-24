@@ -1,4 +1,5 @@
 import { FC } from "react";
+import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Header } from "./components/common/Header";
 import { Footer } from "./components/common/Footer";
@@ -14,7 +15,7 @@ import MessagesPage from "./pages/MessagesPage";
 import MyPage from "./pages/MyPage";
 
 type PrivateRouteProps = {
-  children: JSX.Element;
+  children: ReactNode;
 };
 
 /** 未ログインユーザーをログイン画面へリダイレクトするラッパー */

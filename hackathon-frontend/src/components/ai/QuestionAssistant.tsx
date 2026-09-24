@@ -1,10 +1,10 @@
-import { FC, FormEvent, useState } from 'react';
+import { FC, SubmitEvent, useState } from 'react';
 import {
   Base,
   Button,
   Cluster,
   Heading,
-  Notification,
+  ResponseMessage,
   Stack,
   Text,
   Textarea,
@@ -28,7 +28,7 @@ export const QuestionAssistant: FC<QuestionAssistantProps> = ({ product }) => {
   const [isAsking, setIsAsking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
 
@@ -55,7 +55,7 @@ export const QuestionAssistant: FC<QuestionAssistantProps> = ({ product }) => {
       <Stack gap={1}>
         <Heading type="subBlockTitle">この商品についてAIに質問する</Heading>
         {errorMessage && (
-          <Notification type="error" title="エラー" message={errorMessage} />
+          <ResponseMessage status="error">エラー</ResponseMessage>
         )}
         {history.length > 0 && (
           <Stack gap={0.75}>

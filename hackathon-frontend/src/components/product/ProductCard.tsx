@@ -1,9 +1,9 @@
-import { FC } from 'react';
-import { Link } from 'react-router-dom';
-import { Base, Cluster, Heading, Text } from 'smarthr-ui';
-import type { Product } from '../../types/product';
-import { formatPrice } from '../../utils/format';
-import { useAI } from '../../hooks/useAI';
+import { FC } from "react";
+import { Link } from "react-router-dom";
+import { Base, Cluster, Heading, Text } from "smarthr-ui";
+import type { Product } from "../../types/product";
+import { formatPrice } from "../../utils/format";
+import { useAI } from "../../hooks/useAI";
 
 type ProductCardProps = {
   product: Product;
@@ -35,7 +35,8 @@ export const ProductCard: FC<ProductCardProps> = ({
         <Cluster justify="space-between" align="center">
           <Text weight="bold">{formatPrice(product.price)}</Text>
           {isFlagged && (
-            <Text size="S" color="TEXT_ERROR">
+            //Check the color
+            <Text size="S" className="DANGER">
               要確認
             </Text>
           )}
@@ -43,12 +44,12 @@ export const ProductCard: FC<ProductCardProps> = ({
       </Link>
       <button
         type="button"
-        className={`product-card__like-button${isLiked ? ' is-liked' : ''}`}
+        className={`product-card__like-button${isLiked ? " is-liked" : ""}`}
         onClick={() => onToggleLike?.(product.id)}
         aria-pressed={isLiked}
-        aria-label={isLiked ? 'いいねを取り消す' : 'いいねする'}
+        aria-label={isLiked ? "いいねを取り消す" : "いいねする"}
       >
-        {isLiked ? '♥' : '♡'} {product.likeCount ?? 0}
+        {isLiked ? "♥" : "♡"} {product.likeCount ?? 0}
       </button>
     </Base>
   );

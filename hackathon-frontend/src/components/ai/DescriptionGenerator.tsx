@@ -1,7 +1,7 @@
-import { FC, useState } from 'react';
-import { Button, Cluster, Notification, Text } from 'smarthr-ui';
-import type { ProductCategory } from '../../types/product';
-import { useAI } from '../../hooks/useAI';
+import { FC, useState } from "react";
+import { Button, Cluster, ResponseMessage, Text } from "smarthr-ui";
+import type { ProductCategory } from "../../types/product";
+import { useAI } from "../../hooks/useAI";
 
 type DescriptionGeneratorProps = {
   title: string;
@@ -24,7 +24,7 @@ export const DescriptionGenerator: FC<DescriptionGeneratorProps> = ({
     setErrorMessage(null);
 
     if (title.trim().length === 0) {
-      setErrorMessage('商品名を入力してからAI生成を実行してください。');
+      setErrorMessage("商品名を入力してからAI生成を実行してください。");
       return;
     }
 
@@ -34,7 +34,9 @@ export const DescriptionGenerator: FC<DescriptionGeneratorProps> = ({
       onGenerated(description);
     } catch (error) {
       console.error(error);
-      setErrorMessage('説明文の自動生成に失敗しました。しばらくしてから再度お試しください。');
+      setErrorMessage(
+        "説明文の自動生成に失敗しました。しばらくしてから再度お試しください。",
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -43,7 +45,7 @@ export const DescriptionGenerator: FC<DescriptionGeneratorProps> = ({
   return (
     <div className="description-generator">
       {errorMessage && (
-        <Notification type="error" title="生成エラー" message={errorMessage} />
+        <ResponseMessage status="error">生成エラー</ResponseMessage>
       )}
       <Cluster gap={1} align="center">
         <Button
@@ -52,7 +54,7 @@ export const DescriptionGenerator: FC<DescriptionGeneratorProps> = ({
           onClick={handleGenerate}
           disabled={isGenerating}
         >
-          {isGenerating ? 'Geminiが生成中...' : 'AIで商品説明を自動生成'}
+          {isGenerating ? "Geminiが生成中..." : "AIで商品説明を自動生成"}
         </Button>
         <Text size="S" color="TEXT_GREY">
           商品名・カテゴリ・画像をもとにGemini APIが説明文を提案します

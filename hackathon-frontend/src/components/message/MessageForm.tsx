@@ -1,4 +1,4 @@
-import { FC, FormEvent, useState } from 'react';
+import { FC, SubmitEvent, useState } from 'react';
 import { Button, Cluster, Textarea } from 'smarthr-ui';
 
 type MessageFormProps = {
@@ -9,7 +9,7 @@ type MessageFormProps = {
 export const MessageForm: FC<MessageFormProps> = ({ onSend, isSending }) => {
   const [body, setBody] = useState('');
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = body.trim();
     if (trimmed.length === 0) {

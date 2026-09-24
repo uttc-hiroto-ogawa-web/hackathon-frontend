@@ -1,6 +1,6 @@
 import { FC, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heading, Notification, Stack } from 'smarthr-ui';
+import { Heading, ResponseMessage, Stack } from 'smarthr-ui';
 import { ProductForm, ProductFormValues } from '../components/product/ProductForm';
 import { createProduct } from '../api/productApi';
 
@@ -25,9 +25,9 @@ export const SellPage: FC = () => {
 
   return (
     <Stack gap={1.5} className="sell-page">
-      <Heading type="screenTitle">商品を出品する</Heading>
+      <Heading className="screenTitle">商品を出品する</Heading>
       {errorMessage && (
-        <Notification type="error" title="出品エラー" message={errorMessage} />
+        < ResponseMessage status="error" className="errorMessage">出品エラー</ResponseMessage>
       )}
       <ProductForm onSubmit={handleSubmit} isSubmitting={isSubmitting} />
     </Stack>

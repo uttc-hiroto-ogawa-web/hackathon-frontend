@@ -13,7 +13,7 @@ export const Loading: FC<LoadingProps> = ({
   return (
     <Center className={fullScreen ? 'app-loading--fullscreen' : 'app-loading'}>
       <Stack gap={0.5} align="center">
-        <Loader type="primary" size="l" />
+        <Loader type="primary" size="M" />
         <Text size="S" color="TEXT_GREY">
           {text}
         </Text>
