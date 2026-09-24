@@ -21,7 +21,7 @@ export const HomePage: FC = () => {
   return (
     <Stack gap={2} className="home-page">
       <Stack gap={0.5} className="home-page__hero">
-        <Heading type="screenTitle">次世代フリマアプリへようこそ</Heading>
+        <Heading className="screenTitle">次世代フリマアプリへようこそ</Heading>
         <Text>AIがあなたの出品と買い物をサポートします。</Text>
         {!currentUser && (
           <Button variant="primary" onClick={() => navigate('/signup')}>

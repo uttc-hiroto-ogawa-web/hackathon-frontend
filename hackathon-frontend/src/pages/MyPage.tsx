@@ -1,10 +1,11 @@
-import { FC } from 'react';
-import { Link } from 'react-router-dom';
-import { Base, Heading, Stack, Tab, TabItem, Text } from 'smarthr-ui';
-import { ProductCard } from '../components/product/ProductCard';
-import { Loading } from '../components/common/Loading';
-import { useAuth } from '../hooks/useAuth';
-import { useProducts } from '../hooks/useProducts';
+import { FC } from "react";
+import { Link } from "react-router-dom";
+import { action } from "../../.storybook/actions";
+import { Base, Heading, Stack, TabBar, TabItem, Text } from "smarthr-ui";
+import { ProductCard } from "../components/product/ProductCard";
+import { Loading } from "../components/common/Loading";
+import { useAuth } from "../hooks/useAuth";
+import { useProducts } from "../hooks/useProducts";
 
 export const MyPage: FC = () => {
   const { currentUser } = useAuth();
@@ -14,10 +15,10 @@ export const MyPage: FC = () => {
     likedProductIds,
     toggleLike,
   } = useProducts({ pageSize: 20, sellerId: currentUser?.id });
-  const {
-    products: likedProducts,
-    isLoading: isLikedLoading,
-  } = useProducts({ pageSize: 20, likedOnly: true });
+  const { products: likedProducts, isLoading: isLikedLoading } = useProducts({
+    pageSize: 20,
+    likedOnly: true,
+  });
 
   if (!currentUser) {
     return <Loading />;
@@ -25,7 +26,7 @@ export const MyPage: FC = () => {
 
   return (
     <Stack gap={1.5} className="my-page">
-      <Heading type="screenTitle">マイページ</Heading>
+      <Heading className="screenTitle">マイページ</Heading>
       <Base padding={1}>
         <Stack gap={0.25}>
           <Text weight="bold">{currentUser.displayName}</Text>
@@ -35,14 +36,14 @@ export const MyPage: FC = () => {
         </Stack>
       </Base>
 
-      <Tab>
-        <TabItem id="listed" tabPanelId="listed-panel">
+      <TabBar>
+        <TabItem id="listed" onClick={action("listed")} selected>
           出品した商品
         </TabItem>
-        <TabItem id="liked" tabPanelId="liked-panel">
+        <TabItem id="liked" onClick={action("liked")} selected>
           いいねした商品
         </TabItem>
-      </Tab>
+      </TabBar>
 
       <div id="listed-panel" role="tabpanel" aria-labelledby="listed">
         {isListedLoading ? (

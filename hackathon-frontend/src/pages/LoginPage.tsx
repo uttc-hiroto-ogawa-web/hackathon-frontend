@@ -9,7 +9,7 @@ export const LoginPage: FC = () => {
   return (
     <Center className="auth-page">
       <Stack gap={1.5} className="auth-page__panel">
-        <Heading type="screenTitle">ログイン</Heading>
+        <Heading className="screenTitle">ログイン</Heading>
         <LoginForm onSuccess={() => navigate('/')} />
         <Text size="S">
           アカウントをお持ちでない方は
