@@ -1,4 +1,4 @@
-import { FC, FormEvent, useState } from 'react';
+import { FC, SubmitEvent, useState } from 'react';
 import {
   Base,
   Button,
@@ -27,7 +27,7 @@ export const PurchaseForm: FC<PurchaseFormProps> = ({
   const [shippingAddress, setShippingAddress] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
 

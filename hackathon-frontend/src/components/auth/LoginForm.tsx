@@ -1,4 +1,4 @@
-import { FC, FormEvent, useState } from "react";
+import { FC, SubmitEvent, useState } from "react";
 import {
   Button,
   Fieldset,
@@ -22,7 +22,7 @@ export const LoginForm: FC<LoginFormProps> = ({ onSuccess }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
 

@@ -1,4 +1,4 @@
-import { ChangeEvent, FC, FormEvent, useState } from 'react';
+import { ChangeEvent, FC, SubmitEvent, useState } from 'react';
 import {
   Button,
   Cluster,
@@ -63,7 +63,7 @@ export const ProductForm: FC<ProductFormProps> = ({
     setImagePreview(file ? URL.createObjectURL(file) : null);
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
 
