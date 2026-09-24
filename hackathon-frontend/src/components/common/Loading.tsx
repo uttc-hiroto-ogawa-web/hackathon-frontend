@@ -1,34 +1,25 @@
+import { FC } from 'react';
+import { Center, Loader, Text, Stack } from 'smarthr-ui';
+
 type LoadingProps = {
-  /** 画面全体を覆うオーバーレイ表示にするか */
+  text?: string;
   fullScreen?: boolean;
-  /** スピナーの下に表示するメッセージ */
-  message?: string;
-  /** スピナーのサイズ */
-  size?: "small" | "medium" | "large";
 };
 
-const Loading = ({
+export const Loading: FC<LoadingProps> = ({
+  text = '読み込み中です...',
   fullScreen = false,
-  message,
-  size = "medium",
-}: LoadingProps) => {
-  const content = (
-    <div className={`loading loading-${size}`}>
-      <div
-        className="loading-spinner"
-        role="status"
-        aria-live="polite"
-        aria-label="読み込み中"
-      />
-      {message && <p className="loading-message">{message}</p>}
-    </div>
+}) => {
+  return (
+    <Center className={fullScreen ? 'app-loading--fullscreen' : 'app-loading'}>
+      <Stack gap={0.5} align="center">
+        <Loader type="primary" size="l" />
+        <Text size="S" color="TEXT_GREY">
+          {text}
+        </Text>
+      </Stack>
+    </Center>
   );
-
-  if (fullScreen) {
-    return <div className="loading-overlay">{content}</div>;
-  }
-
-  return content;
 };
 
 export default Loading;

@@ -1,25 +1,14 @@
-import Button from "./Button";
+import { FC } from 'react';
+import { Text } from 'smarthr-ui';
 
-const Footer = () => {
+export const Footer: FC = () => {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="footer">
-      <div className="footer-inner">
-        <nav className="footer-nav">
-          <Button href="/terms" variant="secondary" className="footer-link">
-            利用規約
-          </Button>
-          <Button href="/privacy" variant="secondary" className="footer-link">
-            プライバシーポリシー
-          </Button>
-          <Button href="/contact" variant="secondary" className="footer-link">
-            お問い合わせ
-          </Button>
-        </nav>
-
-        <p className="footer-copyright">© {year} フリマアプリ</p>
-      </div>
+    <footer className="app-footer">
+      <Text size="S" color="TEXT_GREY" className="app-footer__text">
+        © {year} 次世代フリマアプリ Hackathon Team. All rights reserved.
+      </Text>
     </footer>
   );
 };

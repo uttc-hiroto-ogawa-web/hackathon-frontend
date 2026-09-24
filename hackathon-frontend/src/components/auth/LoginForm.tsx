@@ -1,0 +1,89 @@
+import { FC, FormEvent, useState } from 'react';
+import {
+  Button,
+  FieldSet,
+  FormControl,
+  Input,
+  Notification,
+  Stack,
+} from 'smarthr-ui';
+import { useAuth } from '../../hooks/useAuth';
+import { isValidEmail } from '../../utils/validation';
+
+type LoginFormProps = {
+  onSuccess?: () => void;
+};
+
+export const LoginForm: FC<LoginFormProps> = ({ onSuccess }) => {
+  const { login } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage(null);
+
+    if (!isValidEmail(email)) {
+      setErrorMessage('メールアドレスの形式が正しくありません。');
+      return;
+    }
+    if (password.length < 8) {
+      setErrorMessage('パスワードは8文字以上で入力してください。');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await login(email, password);
+      onSuccess?.();
+    } catch (error) {
+      console.error(error);
+      setErrorMessage('ログインに失敗しました。メールアドレスまたはパスワードをご確認ください。');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <Stack gap={1.5}>
+        {errorMessage && (
+          <Notification type="error" title="ログインエラー" message={errorMessage} />
+        )}
+        <FieldSet title="ログイン" innerMargin={1}>
+          <FormControl title="メールアドレス" htmlFor="login-email" required>
+            <Input
+              id="login-email"
+              name="email"
+              type="email"
+              width="100%"
+              value={email}
+              autoComplete="email"
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </FormControl>
+          <FormControl title="パスワード" htmlFor="login-password" required>
+            <Input
+              id="login-password"
+              name="password"
+              type="password"
+              width="100%"
+              value={password}
+              autoComplete="current-password"
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </FormControl>
+        </FieldSet>
+        <Button type="submit" variant="primary" wide disabled={isSubmitting}>
+          {isSubmitting ? 'ログイン中...' : 'ログイン'}
+        </Button>
+      </Stack>
+    </form>
+  );
+};
+
+export default LoginForm;

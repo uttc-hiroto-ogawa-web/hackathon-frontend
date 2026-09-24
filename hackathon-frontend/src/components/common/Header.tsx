@@ -1,69 +1,54 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
-import Button from "./Button";
+import { FC } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button, Cluster, Heading } from 'smarthr-ui';
+import { useAuth } from '../../hooks/useAuth';
 
-const Header = () => {
-  const { user, logout } = useAuth();
+export const Header: FC = () => {
+  const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
-    setIsMenuOpen(false);
-    navigate("/login");
+    navigate('/login');
   };
 
   return (
-    <header className="header">
-      <div className="header-inner">
-        <Link to="/" variant="primary" className="header-logo">
-          フリマアプリ
+    <header className="app-header">
+      <Cluster justify="space-between" align="center" className="app-header__inner">
+        <Link to="/" className="app-header__logo">
+          <Heading type="screenTitle">次世代フリマ</Heading>
         </Link>
-
-        <nav className="header-nav">
-          <Button href="/products" variant="secondary" className="header-link">
+        <Cluster gap={1} align="center">
+          <Button variant="text" onClick={() => navigate('/products')}>
             商品一覧
           </Button>
-
-          {user ? (
+          {currentUser ? (
             <>
-              <Button to="/sell">出品する</Button>
-              <Button to="/messages">メッセージ</Button>
-            </>
-          ) : null}
-        </nav>
-
-        <div className="header-actions">
-          {user ? (
-            <div className="header-user-menu">
-              <Button
-                type="button"
-                className="header-user-button"
-                onClick={() => setIsMenuOpen((prev) => !prev)}
-              >
-                {user.displayName ?? "マイページ"}
+              <Button variant="text" onClick={() => navigate('/sell')}>
+                出品する
               </Button>
-
-              {isMenuOpen && (
-                <div className="header-dropdown">
-                  <Button to="/mypage" onClick={() => setIsMenuOpen(false)}>
-                    マイページ
-                  </Button>
-                  <Button type="button" onClick={handleLogout}>
-                    ログアウト
-                  </Button>
-                </div>
-              )}
-            </div>
+              <Button variant="text" onClick={() => navigate('/messages')}>
+                メッセージ
+              </Button>
+              <Button variant="text" onClick={() => navigate('/mypage')}>
+                マイページ
+              </Button>
+              <Button variant="secondary" onClick={handleLogout}>
+                ログアウト
+              </Button>
+            </>
           ) : (
-            <div className="header-auth-links">
-              <Button to="/login">ログイン</Button>
-              <Button to="/signup">新規登録</Button>
-            </div>
+            <>
+              <Button variant="text" onClick={() => navigate('/login')}>
+                ログイン
+              </Button>
+              <Button variant="primary" onClick={() => navigate('/signup')}>
+                新規登録
+              </Button>
+            </>
           )}
-        </div>
-      </div>
+        </Cluster>
+      </Cluster>
     </header>
   );
 };
