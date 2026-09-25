@@ -1,24 +1,25 @@
 import { FC } from "react";
 import { Link } from "react-router-dom";
 import { Base, Cluster, Heading, Text } from "smarthr-ui";
-import type { Product } from "../../types/product";
-import { formatPrice } from "../../utils/format";
+import { useProducts } from "../../hooks/useProducts";
 import { useAI } from "../../hooks/useAI";
+import { formatPrice } from "../../utils/format";
 
 type ProductCardProps = {
-  product: Product;
-  onToggleLike?: (productId: string) => void;
-  isLiked?: boolean;
+  // どの商品を表示するかのみを受け取り、商品データ自体はJotaiのグローバルキャッシュから取得する
+  productId: string;
 };
 
-export const ProductCard: FC<ProductCardProps> = ({
-  product,
-  onToggleLike,
-  isLiked = false,
-}) => {
+export const ProductCard: FC<ProductCardProps> = ({ productId }) => {
+  const { getProductById, likedProductIds, toggleLike } = useProducts();
   const { flagInappropriate } = useAI();
 
-  // 不適切コンテンツと判定された商品はカード上に警告バッジを表示する
+  const product = getProductById(productId);
+  if (!product) {
+    return null;
+  }
+
+  const isLiked = likedProductIds.has(product.id);
   const isFlagged = flagInappropriate(product.id);
 
   return (
@@ -35,8 +36,7 @@ export const ProductCard: FC<ProductCardProps> = ({
         <Cluster justify="space-between" align="center">
           <Text weight="bold">{formatPrice(product.price)}</Text>
           {isFlagged && (
-            //Check the color
-            <Text size="S" className="DANGER">
+            <Text size="S" color="TEXT_BLACK" emphasis>
               要確認
             </Text>
           )}
@@ -45,7 +45,7 @@ export const ProductCard: FC<ProductCardProps> = ({
       <button
         type="button"
         className={`product-card__like-button${isLiked ? " is-liked" : ""}`}
-        onClick={() => onToggleLike?.(product.id)}
+        onClick={() => toggleLike(product.id)}
         aria-pressed={isLiked}
         aria-label={isLiked ? "いいねを取り消す" : "いいねする"}
       >

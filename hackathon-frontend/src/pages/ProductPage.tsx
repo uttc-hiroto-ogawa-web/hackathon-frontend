@@ -1,7 +1,7 @@
 import { FC, useState } from 'react';
 import { Cluster, Heading, Input, Select, Stack } from 'smarthr-ui';
 import { ProductList } from '../components/product/ProductList';
-import { useProducts } from '../hooks/useProducts';
+import { useProductQuery } from '../hooks/useProducts';
 import type { ProductCategory } from '../types/product';
 
 const CATEGORY_OPTIONS: { value: ProductCategory | 'ALL'; label: string }[] = [
@@ -14,18 +14,12 @@ const CATEGORY_OPTIONS: { value: ProductCategory | 'ALL'; label: string }[] = [
 ];
 
 export const ProductPage: FC = () => {
+  // 検索条件はこのページ限定のUI状態としてローカルに保持し、
+  // グローバルなフィルタ(productFilterAtom)にはuseProductQuery経由で反映する
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState<ProductCategory | 'ALL'>('ALL');
 
-  const {
-    products,
-    isLoading,
-    likedProductIds,
-    toggleLike,
-    currentPage,
-    totalPages,
-    setPage,
-  } = useProducts({
+  useProductQuery({
     pageSize: 12,
     keyword,
     category: category === 'ALL' ? undefined : category,
@@ -33,7 +27,7 @@ export const ProductPage: FC = () => {
 
   return (
     <Stack gap={1.5} className="product-page">
-      <Heading type="screenTitle">商品一覧</Heading>
+      <Heading className="screenTitle">商品一覧</Heading>
       <Cluster gap={1}>
         <Input
           placeholder="キーワードで検索"
@@ -49,15 +43,7 @@ export const ProductPage: FC = () => {
           options={CATEGORY_OPTIONS}
         />
       </Cluster>
-      <ProductList
-        products={products}
-        isLoading={isLoading}
-        likedProductIds={likedProductIds}
-        onToggleLike={toggleLike}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={setPage}
-      />
+      <ProductList />
     </Stack>
   );
 };

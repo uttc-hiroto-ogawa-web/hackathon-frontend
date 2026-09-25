@@ -1,4 +1,5 @@
-import { FC, SubmitEvent, useState } from "react";
+import { FC, SubmitEvent, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Button,
   Fieldset,
@@ -7,18 +8,15 @@ import {
   ResponseMessage,
   RequiredLabel,
   Stack,
-} from "smarthr-ui";
-import { useAuth } from "../../hooks/useAuth";
-import { isValidEmail } from "../../utils/validation";
+} from 'smarthr-ui';
+import { useAuth } from '../../hooks/useAuth';
+import { isValidEmail } from '../../utils/validation';
 
-type LoginFormProps = {
-  onSuccess?: () => void;
-};
-
-export const LoginForm: FC<LoginFormProps> = ({ onSuccess }) => {
+export const LoginForm: FC = () => {
+  const navigate = useNavigate();
   const { login } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -27,22 +25,22 @@ export const LoginForm: FC<LoginFormProps> = ({ onSuccess }) => {
     setErrorMessage(null);
 
     if (!isValidEmail(email)) {
-      setErrorMessage("メールアドレスの形式が正しくありません。");
+      setErrorMessage('メールアドレスの形式が正しくありません。');
       return;
     }
     if (password.length < 8) {
-      setErrorMessage("パスワードは8文字以上で入力してください。");
+      setErrorMessage('パスワードは8文字以上で入力してください。');
       return;
     }
 
     setIsSubmitting(true);
     try {
       await login(email, password);
-      onSuccess?.();
+      navigate('/');
     } catch (error) {
       console.error(error);
       setErrorMessage(
-        "ログインに失敗しました。メールアドレスまたはパスワードをご確認ください。",
+        'ログインに失敗しました。メールアドレスまたはパスワードをご確認ください。',
       );
     } finally {
       setIsSubmitting(false);
@@ -55,12 +53,8 @@ export const LoginForm: FC<LoginFormProps> = ({ onSuccess }) => {
         {errorMessage && (
           <ResponseMessage status="error">ログインエラー</ResponseMessage>
         )}
-        <Fieldset legend="ログイン"  innerMargin={1}>
-          <FormControl
-            id="login-email"
-            label="メールアドレス"
-            statusLabels={<RequiredLabel />}
-          >
+        <Fieldset legend="ログイン" innerMargin={1}>
+          <FormControl label="メールアドレス" id="login-email" statusLabels={<RequiredLabel/>}>
             <Input
               id="login-email"
               name="email"
@@ -72,11 +66,7 @@ export const LoginForm: FC<LoginFormProps> = ({ onSuccess }) => {
               required
             />
           </FormControl>
-          <FormControl
-            id="login-password"
-            label="パスワード"
-            statusLabels={<RequiredLabel />}
-          >
+          <FormControl label="パスワード" id="login-password" statusLabels={<RequiredLabel/>}>
             <Input
               id="login-password"
               name="password"
@@ -90,7 +80,7 @@ export const LoginForm: FC<LoginFormProps> = ({ onSuccess }) => {
           </FormControl>
         </Fieldset>
         <Button type="submit" variant="primary" wide disabled={isSubmitting}>
-          {isSubmitting ? "ログイン中..." : "ログイン"}
+          {isSubmitting ? 'ログイン中...' : 'ログイン'}
         </Button>
       </Stack>
     </form>

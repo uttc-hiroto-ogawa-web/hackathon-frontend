@@ -1,27 +1,25 @@
-import { FC, SubmitEvent, useState } from "react";
+import { FC, SubmitEvent, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Button,
   Fieldset,
   FormControl,
   Input,
-  ResponseMessage,
   RequiredLabel,
+  ResponseMessage,
   Stack,
-} from "smarthr-ui";
-import { useAuth } from "../../hooks/useAuth";
-import { registerUserProfile } from "../../api/userApi";
-import { isValidEmail } from "../../utils/validation";
+} from 'smarthr-ui';
+import { useAuth } from '../../hooks/useAuth';
+import { registerUserProfile } from '../../api/userApi';
+import { isValidEmail } from '../../utils/validation';
 
-type SignUpFormProps = {
-  onSuccess?: () => void;
-};
-
-export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
+export const SignUpForm: FC = () => {
+  const navigate = useNavigate();
   const { signUp } = useAuth();
-  const [displayName, setDisplayName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [displayName, setDisplayName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -30,19 +28,19 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
     setErrorMessage(null);
 
     if (displayName.trim().length === 0) {
-      setErrorMessage("ユーザー名を入力してください。");
+      setErrorMessage('ユーザー名を入力してください。');
       return;
     }
     if (!isValidEmail(email)) {
-      setErrorMessage("メールアドレスの形式が正しくありません。");
+      setErrorMessage('メールアドレスの形式が正しくありません。');
       return;
     }
     if (password.length < 8) {
-      setErrorMessage("パスワードは8文字以上で入力してください。");
+      setErrorMessage('パスワードは8文字以上で入力してください。');
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMessage("パスワードが一致しません。");
+      setErrorMessage('パスワードが一致しません。');
       return;
     }
 
@@ -50,10 +48,10 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
     try {
       await signUp(email, password);
       await registerUserProfile({ displayName, email });
-      onSuccess?.();
+      navigate('/');
     } catch (error) {
       console.error(error);
-      setErrorMessage("登録に失敗しました。時間をおいて再度お試しください。");
+      setErrorMessage('登録に失敗しました。時間をおいて再度お試しください。');
     } finally {
       setIsSubmitting(false);
     }
@@ -63,14 +61,10 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap={1.5}>
         {errorMessage && (
-          <ResponseMessage status="error">登録エラー</ResponseMessage>
+          <ResponseMessage status="error" >登録エラー</ResponseMessage>
         )}
         <Fieldset legend="新規登録" innerMargin={1}>
-          <FormControl
-            label="ユーザー名"
-            id="signup-name"
-            statusLabels={<RequiredLabel />}
-          >
+          <FormControl label="ユーザー名" id="signup-name" statusLabels={<RequiredLabel/>}>
             <Input
               id="signup-name"
               name="displayName"
@@ -80,11 +74,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
               required
             />
           </FormControl>
-          <FormControl
-            label="メールアドレス"
-            id="signup-email"
-            statusLabels={<RequiredLabel />}
-          >
+          <FormControl label="メールアドレス" id="signup-email" statusLabels={<RequiredLabel/>}>
             <Input
               id="signup-email"
               name="email"
@@ -100,7 +90,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
             label="パスワード"
             id="signup-password"
             supplementaryMessage="8文字以上で入力してください"
-            statusLabels={<RequiredLabel />}
+            statusLabels={<RequiredLabel/>}
           >
             <Input
               id="signup-password"
@@ -116,7 +106,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
           <FormControl
             label="パスワード（確認）"
             id="signup-password-confirm"
-            statusLabels={<RequiredLabel />}
+            statusLabels={<RequiredLabel/>}
           >
             <Input
               id="signup-password-confirm"
@@ -131,7 +121,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({ onSuccess }) => {
           </FormControl>
         </Fieldset>
         <Button type="submit" variant="primary" wide disabled={isSubmitting}>
-          {isSubmitting ? "登録中..." : "登録する"}
+          {isSubmitting ? '登録中...' : '登録する'}
         </Button>
       </Stack>
     </form>

@@ -1,23 +1,12 @@
 import { FC, useEffect, useRef } from 'react';
 import { Heading, Stack, Text } from 'smarthr-ui';
-import type { Message } from '../../types/message';
 import { MessageForm } from './MessageForm';
+import { useMessages } from '../../hooks/useMessages';
 import { useAuth } from '../../hooks/useAuth';
 import { formatDateTime } from '../../utils/format';
 
-type ChatRoomProps = {
-  roomTitle: string;
-  messages: Message[];
-  onSendMessage: (body: string) => Promise<void>;
-  isSending: boolean;
-};
-
-export const ChatRoom: FC<ChatRoomProps> = ({
-  roomTitle,
-  messages,
-  onSendMessage,
-  isSending,
-}) => {
+export const ChatRoom: FC = () => {
+  const { activeRoom, messages } = useMessages();
   const { currentUser } = useAuth();
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -25,9 +14,15 @@ export const ChatRoom: FC<ChatRoomProps> = ({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
+  if (!activeRoom) {
+    return <Text color="TEXT_GREY">トークルームを選択してください。</Text>;
+  }
+
   return (
     <Stack gap={1} className="chat-room">
-      <Heading type="blockTitle">{roomTitle}</Heading>
+      <Heading type="blockTitle">
+        {activeRoom.partnerName}さんとのトーク（{activeRoom.productTitle}）
+      </Heading>
       <div className="chat-room__messages">
         <Stack gap={0.75}>
           {messages.map((message) => {
@@ -48,7 +43,7 @@ export const ChatRoom: FC<ChatRoomProps> = ({
           <div ref={bottomRef} />
         </Stack>
       </div>
-      <MessageForm onSend={onSendMessage} isSending={isSending} />
+      <MessageForm />
     </Stack>
   );
 };

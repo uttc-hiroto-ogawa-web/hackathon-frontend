@@ -1,25 +1,19 @@
 import { FC } from "react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { atom, useAtom } from "jotai";
 import { Base, Heading, Stack, TabBar, TabItem, Text } from "smarthr-ui";
 import { ProductCard } from "../components/product/ProductCard";
 import { Loading } from "../components/common/Loading";
 import { useAuth } from "../hooks/useAuth";
-import { useProducts } from "../hooks/useProducts";
+import { useMyProducts } from "../hooks/useProducts";
+
+const selectedTabAtom = atom<"listed" | "liked">("listed");
 
 export const MyPage: FC = () => {
-  const [selectedTab, setSelectedTab] = useState<"listed" | "liked">("listed");
   const { currentUser } = useAuth();
-  const {
-    products: listedProducts,
-    isLoading: isListedLoading,
-    likedProductIds,
-    toggleLike,
-  } = useProducts({ pageSize: 20, sellerId: currentUser?.id });
-  const { products: likedProducts, isLoading: isLikedLoading } = useProducts({
-    pageSize: 20,
-    likedOnly: true,
-  });
+  const { listedProducts, isListedLoading, likedProducts, isLikedLoading } =
+    useMyProducts();
+  const [selectedTab, setSelectedTab] = useAtom(selectedTabAtom);
 
   if (!currentUser) {
     return <Loading />;
@@ -45,7 +39,6 @@ export const MyPage: FC = () => {
         >
           出品した商品
         </TabItem>
-
         <TabItem
           id="liked"
           onClick={() => setSelectedTab("liked")}
@@ -67,12 +60,7 @@ export const MyPage: FC = () => {
           ) : (
             <Stack gap={1}>
               {listedProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  isLiked={likedProductIds.has(product.id)}
-                  onToggleLike={toggleLike}
-                />
+                <ProductCard key={product.id} productId={product.id} />
               ))}
             </Stack>
           )}
@@ -88,7 +76,7 @@ export const MyPage: FC = () => {
           ) : (
             <Stack gap={1}>
               {likedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} isLiked />
+                <ProductCard key={product.id} productId={product.id} />
               ))}
             </Stack>
           )}

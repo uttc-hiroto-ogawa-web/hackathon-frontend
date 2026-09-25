@@ -1,18 +1,17 @@
-import { FC } from "react";
-import type { ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { Header } from "./components/common/Header";
-import { Footer } from "./components/common/Footer";
-import { useAuth } from "./hooks/useAuth";
-import HomePage from "./pages/HomePage";
-import LoginPage from "./pages/LoginPage";
-import SignUpPage from "./pages/SignUpPage";
-import ProductPage from "./pages/ProductPage";
-import ProductDetailPage from "./pages/ProductDetailPage";
-import SellPage from "./pages/SellPage";
-import PurchasePage from "./pages/PurchasePage";
-import MessagesPage from "./pages/MessagesPage";
-import MyPage from "./pages/MyPage";
+import { ReactNode,FC } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Header } from './components/common/Header';
+import { Footer } from './components/common/Footer';
+import { useAuth } from './hooks/useAuth';
+import HomePage from './pages/HomePage';
+import LoginPage from './pages/LoginPage';
+import SignUpPage from './pages/SignUpPage';
+import ProductPage from './pages/ProductPage';
+import ProductDetailPage from './pages/ProductDetailPage';
+import SellPage from './pages/SellPage';
+import PurchasePage from './pages/PurchasePage';
+import MessagesPage from './pages/MessagesPage';
+import MyPage from './pages/MyPage';
 
 type PrivateRouteProps = {
   children: ReactNode;

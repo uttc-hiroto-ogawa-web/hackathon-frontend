@@ -1,22 +1,21 @@
 import { FC } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Base, Cluster, Stack, Text } from 'smarthr-ui';
-import type { MessageRoom } from '../../types/message';
+import { useMessages } from '../../hooks/useMessages';
 import { formatDateTime } from '../../utils/format';
 
-type MessageListProps = {
-  rooms: MessageRoom[];
-  selectedRoomId?: string;
-  onSelectRoom: (roomId: string) => void;
-};
+export const MessageList: FC = () => {
+  const { rooms, activeRoomId, selectRoom } = useMessages();
+  const navigate = useNavigate();
 
-export const MessageList: FC<MessageListProps> = ({
-  rooms,
-  selectedRoomId,
-  onSelectRoom,
-}) => {
   if (rooms.length === 0) {
     return <Text color="TEXT_GREY">まだメッセージのやり取りがありません。</Text>;
   }
+
+  const handleSelect = (roomId: string) => {
+    selectRoom(roomId);
+    navigate(`/messages/${roomId}`);
+  };
 
   return (
     <Stack gap={0.5} className="message-list">
@@ -25,9 +24,9 @@ export const MessageList: FC<MessageListProps> = ({
           key={room.id}
           padding={1}
           className={`message-list__item${
-            room.id === selectedRoomId ? ' is-selected' : ''
+            room.id === activeRoomId ? ' is-selected' : ''
           }`}
-          onClick={() => onSelectRoom(room.id)}
+          onClick={() => handleSelect(room.id)}
         >
           <Cluster justify="space-between" align="center">
             <Stack gap={0.25}>

@@ -1,25 +1,38 @@
-import { FC } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { FC, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useSetAtom } from 'jotai';
 import { Base, Button, Cluster, Heading, Stack, Text } from 'smarthr-ui';
-import type { Product } from '../../types/product';
-import { formatPrice, formatDate } from '../../utils/format';
-import { QuestionAssistant } from '../ai/QuestionAssistant';
+import { currentProductIdAtom } from '../../store/productAtoms';
+import { useProductDetail, useProducts } from '../../hooks/useProducts';
 import { useAuth } from '../../hooks/useAuth';
+import { formatDate, formatPrice } from '../../utils/format';
+import { QuestionAssistant } from '../ai/QuestionAssistant';
+import { Loading } from '../common/Loading';
 
-type ProductDetailProps = {
-  product: Product;
-  isLiked: boolean;
-  onToggleLike: (productId: string) => void;
-};
-
-export const ProductDetail: FC<ProductDetailProps> = ({
-  product,
-  isLiked,
-  onToggleLike,
-}) => {
+export const ProductDetail: FC = () => {
+  const { productId } = useParams<{ productId: string }>();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const { product, isLoading } = useProductDetail(productId);
+  const { likedProductIds, toggleLike } = useProducts();
+  const setCurrentProductId = useSetAtom(currentProductIdAtom);
+
+  // 表示中の商品IDをグローバルstateに反映し、QuestionAssistantなど他コンポーネントと共有する
+  useEffect(() => {
+    setCurrentProductId(productId ?? null);
+    return () => setCurrentProductId(null);
+  }, [productId, setCurrentProductId]);
+
+  if (isLoading) {
+    return <Loading text="商品情報を読み込んでいます..." />;
+  }
+
+  if (!product) {
+    return <Text color="TEXT_BLACK" emphasis>商品が見つかりませんでした。</Text>;
+  }
+
   const isOwnProduct = currentUser?.id === product.sellerId;
+  const isLiked = likedProductIds.has(product.id);
 
   return (
     <Stack gap={2} className="product-detail">
@@ -34,7 +47,7 @@ export const ProductDetail: FC<ProductDetailProps> = ({
           <button
             type="button"
             className={`product-detail__like-button${isLiked ? ' is-liked' : ''}`}
-            onClick={() => onToggleLike(product.id)}
+            onClick={() => toggleLike(product.id)}
             aria-pressed={isLiked}
           >
             {isLiked ? '♥' : '♡'} {product.likeCount ?? 0}
@@ -67,7 +80,7 @@ export const ProductDetail: FC<ProductDetailProps> = ({
             {product.status === 'ON_SALE' ? '購入手続きへ進む' : '売却済み'}
           </Button>
         )}
-        <QuestionAssistant product={product} />
+        <QuestionAssistant />
       </Stack>
     </Stack>
   );

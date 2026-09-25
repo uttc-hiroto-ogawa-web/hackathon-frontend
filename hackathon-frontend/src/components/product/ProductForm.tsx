@@ -1,32 +1,20 @@
-import { ChangeEvent, FC, SubmitEvent, useState } from 'react';
+import { ChangeEvent, FC, SubmitEvent, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Button,
   Cluster,
   Fieldset,
   FormControl,
   Input,
-  RequiredLabel,
   ResponseMessage,
+  RequiredLabel,
   Select,
   Stack,
   Textarea,
 } from 'smarthr-ui';
 import type { ProductCategory, ProductCondition } from '../../types/product';
+import { useProductForm } from '../../hooks/useProducts';
 import { DescriptionGenerator } from '../ai/DescriptionGenerator';
-
-export type ProductFormValues = {
-  title: string;
-  price: number;
-  category: ProductCategory;
-  condition: ProductCondition;
-  description: string;
-  image: File | null;
-};
-
-type ProductFormProps = {
-  onSubmit: (values: ProductFormValues) => Promise<void>;
-  isSubmitting: boolean;
-};
 
 const CATEGORY_OPTIONS: { value: ProductCategory; label: string }[] = [
   { value: 'FASHION', label: 'ファッション' },
@@ -44,61 +32,45 @@ const CONDITION_OPTIONS: { value: ProductCondition; label: string }[] = [
   { value: 'POOR', label: '状態が悪い' },
 ];
 
-export const ProductForm: FC<ProductFormProps> = ({
-  onSubmit,
-  isSubmitting,
-}) => {
-  const [title, setTitle] = useState('');
-  const [price, setPrice] = useState('');
-  const [category, setCategory] = useState<ProductCategory>('OTHER');
-  const [condition, setCondition] = useState<ProductCondition>('GOOD');
-  const [description, setDescription] = useState('');
-  const [image, setImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+export const ProductForm: FC = () => {
+  const navigate = useNavigate();
+  const {
+    form,
+    updateForm,
+    setImage,
+    submitProductForm,
+    isSubmitting,
+    formError,
+    createdProduct,
+    resetForm,
+  } = useProductForm();
+
+  // 出品成功(createdProductAtomの更新)を検知して詳細ページへ遷移する
+  useEffect(() => {
+    if (createdProduct) {
+      navigate(`/products/${createdProduct.id}`);
+      resetForm();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createdProduct]);
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
-    setImage(file);
-    setImagePreview(file ? URL.createObjectURL(file) : null);
+    setImage(event.target.files?.[0] ?? null);
   };
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage(null);
-
-    const parsedPrice = Number(price);
-    if (title.trim().length === 0) {
-      setErrorMessage('商品名を入力してください。');
-      return;
-    }
-    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setErrorMessage('価格は1円以上の数値で入力してください。');
-      return;
-    }
-    if (description.trim().length === 0) {
-      setErrorMessage('商品説明を入力してください。');
-      return;
-    }
-
-    await onSubmit({
-      title,
-      price: parsedPrice,
-      category,
-      condition,
-      description,
-      image,
-    });
+    await submitProductForm();
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap={1.5}>
-        {errorMessage && (
+        {formError && (
           <ResponseMessage status="error">入力エラー</ResponseMessage>
         )}
-        <Fieldset legend="商品情報" helpMessage="商品情報を入力してください" innerMargin={1}>
-          <FormControl helpMessage="商品画像" label="product-image">
+        <Fieldset legend="商品情報" innerMargin={1}>
+          <FormControl label="商品画像" id="product-image">
             <Cluster gap={1} align="center">
               <Input
                 id="product-image"
@@ -106,9 +78,9 @@ export const ProductForm: FC<ProductFormProps> = ({
                 accept="image/*"
                 onChange={handleImageChange}
               />
-              {imagePreview && (
+              {form.imagePreview && (
                 <img
-                  src={imagePreview}
+                  src={form.imagePreview}
                   alt="プレビュー"
                   className="product-form__preview"
                 />
@@ -119,8 +91,8 @@ export const ProductForm: FC<ProductFormProps> = ({
             <Input
               id="product-title"
               width="100%"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              value={form.title}
+              onChange={(e) => updateForm({ title: e.target.value })}
               required
             />
           </FormControl>
@@ -130,8 +102,8 @@ export const ProductForm: FC<ProductFormProps> = ({
               type="number"
               min={1}
               width="100%"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
+              value={form.price}
+              onChange={(e) => updateForm({ price: e.target.value })}
               required
             />
           </FormControl>
@@ -139,9 +111,9 @@ export const ProductForm: FC<ProductFormProps> = ({
             <FormControl label="カテゴリ" id="product-category">
               <Select
                 id="product-category"
-                value={category}
+                value={form.category}
                 onChange={(e) =>
-                  setCategory(e.target.value as ProductCategory)
+                  updateForm({ category: e.target.value as ProductCategory })
                 }
                 options={CATEGORY_OPTIONS}
               />
@@ -149,9 +121,9 @@ export const ProductForm: FC<ProductFormProps> = ({
             <FormControl label="商品の状態" id="product-condition">
               <Select
                 id="product-condition"
-                value={condition}
+                value={form.condition}
                 onChange={(e) =>
-                  setCondition(e.target.value as ProductCondition)
+                  updateForm({ condition: e.target.value as ProductCondition })
                 }
                 options={CONDITION_OPTIONS}
               />
@@ -165,20 +137,14 @@ export const ProductForm: FC<ProductFormProps> = ({
           >
             <Textarea
               id="product-description"
-              name="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              value={form.description}
+              onChange={(e) => updateForm({ description: e.target.value })}
               rows={6}
               width="100%"
               required
             />
           </FormControl>
-          <DescriptionGenerator
-            title={title}
-            category={category}
-            image={image}
-            onGenerated={(text) => setDescription(text)}
-          />
+          <DescriptionGenerator />
         </Fieldset>
         <Button type="submit" variant="primary" wide disabled={isSubmitting}>
           {isSubmitting ? '出品中...' : 'この内容で出品する'}

@@ -1,12 +1,9 @@
 import { FC, SubmitEvent, useState } from 'react';
 import { Button, Cluster, Textarea } from 'smarthr-ui';
+import { useMessages } from '../../hooks/useMessages';
 
-type MessageFormProps = {
-  onSend: (body: string) => Promise<void>;
-  isSending: boolean;
-};
-
-export const MessageForm: FC<MessageFormProps> = ({ onSend, isSending }) => {
+export const MessageForm: FC = () => {
+  const { sendMessage, isSending } = useMessages();
   const [body, setBody] = useState('');
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -15,7 +12,7 @@ export const MessageForm: FC<MessageFormProps> = ({ onSend, isSending }) => {
     if (trimmed.length === 0) {
       return;
     }
-    await onSend(trimmed);
+    await sendMessage(trimmed);
     setBody('');
   };
 
@@ -23,7 +20,6 @@ export const MessageForm: FC<MessageFormProps> = ({ onSend, isSending }) => {
     <form onSubmit={handleSubmit} className="message-form">
       <Cluster gap={1} align="flex-end">
         <Textarea
-          name="body"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={2}

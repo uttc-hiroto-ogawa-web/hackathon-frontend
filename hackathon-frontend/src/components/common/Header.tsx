@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Cluster, Heading } from 'smarthr-ui';
+import { Button, Cluster, PageHeading } from 'smarthr-ui';
 import { useAuth } from '../../hooks/useAuth';
 
 export const Header: FC = () => {
@@ -16,7 +16,7 @@ export const Header: FC = () => {
     <header className="app-header">
       <Cluster justify="space-between" align="center" className="app-header__inner">
         <Link to="/" className="app-header__logo">
-          <Heading className="screenTitle">次世代フリマ</Heading>
+          <PageHeading>次世代フリマ</PageHeading>
         </Link>
         <Cluster gap={1} align="center">
           <Button variant="text" onClick={() => navigate('/products')}>

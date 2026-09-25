@@ -1,4 +1,5 @@
-import { FC, SubmitEvent, useState } from 'react';
+import { FC, SubmitEvent, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   Base,
   Button,
@@ -10,40 +11,52 @@ import {
   Stack,
   Text,
 } from 'smarthr-ui';
-import type { Product } from '../../types/product';
+import { useProductDetail } from '../../hooks/useProducts';
+import { usePurchase } from '../../hooks/usePurchase';
 import { formatPrice } from '../../utils/format';
+import { Loading } from '../common/Loading';
 
-type PurchaseFormProps = {
-  product: Product;
-  onSubmit: (shippingAddress: string) => Promise<void>;
-  isSubmitting: boolean;
-};
+export const PurchaseForm: FC = () => {
+  const { productId } = useParams<{ productId: string }>();
+  const navigate = useNavigate();
+  const { product, isLoading } = useProductDetail(productId);
+  const {
+    shippingAddress,
+    setShippingAddress,
+    isSubmitting,
+    errorMessage,
+    isCompleted,
+    submitPurchase,
+    resetPurchaseState,
+  } = usePurchase();
 
-export const PurchaseForm: FC<PurchaseFormProps> = ({
-  product,
-  onSubmit,
-  isSubmitting,
-}) => {
-  const [shippingAddress, setShippingAddress] = useState('');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // 購入完了(purchaseCompletedAtom)を検知してマイページへ遷移する
+  useEffect(() => {
+    if (isCompleted) {
+      resetPurchaseState();
+      navigate('/mypage');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCompleted]);
+
+  if (isLoading) {
+    return <Loading text="商品情報を読み込んでいます..." />;
+  }
+
+  if (!product) {
+    return <Text color="TEXT_BLACK" emphasis>商品が見つかりませんでした。</Text>;
+  }
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage(null);
-
-    if (shippingAddress.trim().length === 0) {
-      setErrorMessage('配送先住所を入力してください。');
-      return;
-    }
-
-    await onSubmit(shippingAddress);
+    await submitPurchase(product.id);
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap={1.5}>
         {errorMessage && (
-          <ResponseMessage status="error" >入力エラー</ResponseMessage>
+          <ResponseMessage status="error">入力エラー</ResponseMessage>
         )}
         <Base padding={1}>
           <Stack gap={0.5}>
@@ -54,12 +67,8 @@ export const PurchaseForm: FC<PurchaseFormProps> = ({
             </Text>
           </Stack>
         </Base>
-        <Fieldset legend="配送先情報" helpMessage="配送情報を入力してください" innerMargin={1}>
-          <FormControl
-            label="配送先住所"
-            id="shipping-address"
-            statusLabels={<RequiredLabel/>}
-          >
+        <Fieldset legend="配送先情報" innerMargin={1}>
+          <FormControl label="配送先住所" id="shipping-address" statusLabels={<RequiredLabel/>}>
             <Input
               id="shipping-address"
               width="100%"
