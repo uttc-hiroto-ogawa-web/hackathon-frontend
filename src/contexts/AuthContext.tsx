@@ -5,7 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
-} from 'react';
+} from "react";
 import {
   Auth,
   User as FirebaseUser,
@@ -14,18 +14,18 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
-} from 'firebase/auth';
-import { initializeApp } from 'firebase/app';
-import type { User } from '../types/user';
-import { fetchCurrentUser } from '../api/userApi';
+} from "firebase/auth";
+import { initializeApp } from "firebase/app";
+import type { User } from "../types/user";
+import { fetchCurrentUser } from "../api/userApi";
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKey: process.env.REACT_APP_API_KEY,
+  authDomain: process.env.REACT_APP_AUTH_DOMAIN,
+  projectId: process.env.REACT_APP_PROJECT_ID,
+  storageBucket: process.env.REACT_APP_STORAGE_BUCKET,
+  messagingSenderId: process.env.REACT_APP_MESSAGEING_SENDER_ID,
+  appId: process.env.REACT_APP_APP_ID,
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
@@ -64,7 +64,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           const profile = await fetchCurrentUser(await user.getIdToken());
           setCurrentUser(profile);
         } catch (error) {
-          console.error('ユーザー情報の取得に失敗しました', error);
+          console.error("ユーザー情報の取得に失敗しました", error);
           setCurrentUser(null);
         }
       } else {
@@ -92,10 +92,10 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     };
 
     const activityEvents: Array<keyof WindowEventMap> = [
-      'mousemove',
-      'keydown',
-      'click',
-      'scroll',
+      "mousemove",
+      "keydown",
+      "click",
+      "scroll",
     ];
     activityEvents.forEach((eventName) =>
       window.addEventListener(eventName, resetTimer),
