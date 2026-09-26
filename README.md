@@ -5,3 +5,4 @@
 
 ### 画像
 - ファビコン:ICOON MONO(https://icooon-mono.com/)
+    (一部改変)
