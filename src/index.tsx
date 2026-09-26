@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { IntlProvider } from "react-intl";
 import { BrowserRouter } from "react-router-dom";
 import { Provider as JotaiProvider } from "jotai";
 import { createTheme, ThemeProvider } from "smarthr-ui";
@@ -15,15 +16,17 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    {/* Jotaiのstoreをアプリ全体のグローバルstateとして提供する */}
-    <JotaiProvider>
-      <ThemeProvider theme={createTheme()}>
-        <BrowserRouter>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </BrowserRouter>
-      </ThemeProvider>
-    </JotaiProvider>
+    <IntlProvider locale="ja" messages={{}}>
+      {/* Jotaiのstoreをアプリ全体のグローバルstateとして提供する */}
+      <JotaiProvider>
+        <ThemeProvider theme={createTheme()}>
+          <BrowserRouter>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </BrowserRouter>
+        </ThemeProvider>
+      </JotaiProvider>
+    </IntlProvider>
   </React.StrictMode>,
 );

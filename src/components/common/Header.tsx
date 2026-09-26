@@ -1,7 +1,7 @@
-import { FC } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Button, Cluster, PageHeading } from 'smarthr-ui';
-import { useAuth } from '../../hooks/useAuth';
+import { FC } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Button, Cluster, PageHeading } from "smarthr-ui";
+import { useAuth } from "../../hooks/useAuth";
 
 export const Header: FC = () => {
   const { currentUser, logout } = useAuth();
@@ -9,28 +9,32 @@ export const Header: FC = () => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate("/login");
   };
 
   return (
     <header className="app-header">
-      <Cluster justify="space-between" align="center" className="app-header__inner">
+      <Cluster
+        justify="space-between"
+        align="center"
+        className="app-header__inner"
+      >
         <Link to="/" className="app-header__logo">
-          <PageHeading>次世代フリマ</PageHeading>
+          <PageHeading autoPageTitle={false}>次世代フリマ</PageHeading>
         </Link>
         <Cluster gap={1} align="center">
-          <Button variant="text" onClick={() => navigate('/products')}>
+          <Button variant="text" onClick={() => navigate("/products")}>
             商品一覧
           </Button>
           {currentUser ? (
             <>
-              <Button variant="text" onClick={() => navigate('/sell')}>
+              <Button variant="text" onClick={() => navigate("/sell")}>
                 出品する
               </Button>
-              <Button variant="text" onClick={() => navigate('/messages')}>
+              <Button variant="text" onClick={() => navigate("/messages")}>
                 メッセージ
               </Button>
-              <Button variant="text" onClick={() => navigate('/mypage')}>
+              <Button variant="text" onClick={() => navigate("/mypage")}>
                 マイページ
               </Button>
               <Button variant="secondary" onClick={handleLogout}>
@@ -39,10 +43,10 @@ export const Header: FC = () => {
             </>
           ) : (
             <>
-              <Button variant="text" onClick={() => navigate('/login')}>
+              <Button variant="text" onClick={() => navigate("/login")}>
                 ログイン
               </Button>
-              <Button variant="primary" onClick={() => navigate('/signup')}>
+              <Button variant="primary" onClick={() => navigate("/signup")}>
                 新規登録
               </Button>
             </>
