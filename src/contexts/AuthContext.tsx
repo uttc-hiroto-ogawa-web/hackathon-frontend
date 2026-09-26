@@ -97,13 +97,18 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
             try {
               await registerUserProfile({
                 displayName:
-                  user.displayName ?? user.email?.split("@")[0] ?? "未設定ユーザー",
+                  user.displayName ??
+                  user.email?.split("@")[0] ??
+                  "未設定ユーザー",
                 email: user.email ?? "",
               });
               const profile = await fetchCurrentUser(idToken);
               setCurrentUser(profile);
             } catch (registerError) {
-              console.error("初回プロフィール登録に失敗しました", registerError);
+              console.error(
+                "初回プロフィール登録に失敗しました",
+                registerError,
+              );
               setCurrentUser(null);
             }
           } else {
