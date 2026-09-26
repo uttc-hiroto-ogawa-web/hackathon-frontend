@@ -6,6 +6,8 @@ import { Provider as JotaiProvider } from "jotai";
 import { createTheme, ThemeProvider } from "smarthr-ui";
 import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
+import "smarthr-ui/smarthr-ui.css";
+
 import "./App.css";
 
 const rootElement = document.getElementById("root");
