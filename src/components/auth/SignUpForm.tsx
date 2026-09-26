@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { registerUserProfile } from '../../api/userApi';
 import { isValidEmail } from '../../utils/validation';
+import { SocialAuthButtons } from './SocialAuthButtons';
 
 export const SignUpForm: FC = () => {
   const navigate = useNavigate();
@@ -58,73 +59,79 @@ export const SignUpForm: FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <Stack gap={1.5}>
-        {errorMessage && (
-          <ResponseMessage status="error" >登録エラー</ResponseMessage>
-        )}
-        <Fieldset legend="新規登録" innerMargin={1}>
-          <FormControl label="ユーザー名" id="signup-name" statusLabels={<RequiredLabel/>}>
-            <Input
-              id="signup-name"
-              name="displayName"
-              width="100%"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              required
-            />
-          </FormControl>
-          <FormControl label="メールアドレス" id="signup-email" statusLabels={<RequiredLabel/>}>
-            <Input
-              id="signup-email"
-              name="email"
-              type="email"
-              width="100%"
-              value={email}
-              autoComplete="email"
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </FormControl>
-          <FormControl
-            label="パスワード"
-            id="signup-password"
-            supplementaryMessage="8文字以上で入力してください"
-            statusLabels={<RequiredLabel/>}
-          >
-            <Input
+    <Stack gap={1.5}>
+      <form onSubmit={handleSubmit} noValidate>
+        <Stack gap={1.5}>
+          {errorMessage && (
+            <ResponseMessage status="error">登録エラー</ResponseMessage>
+          )}
+          <Fieldset legend="新規登録" innerMargin={1}>
+            <FormControl label="ユーザー名" id="signup-name" statusLabels={<RequiredLabel/>}>
+              <Input
+                id="signup-name"
+                name="displayName"
+                width="100%"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                required
+              />
+            </FormControl>
+            <FormControl label="メールアドレス" id="signup-email" statusLabels={<RequiredLabel/>}>
+              <Input
+                id="signup-email"
+                name="email"
+                type="email"
+                width="100%"
+                value={email}
+                autoComplete="email"
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </FormControl>
+            <FormControl
+              label="パスワード"
               id="signup-password"
-              name="password"
-              type="password"
-              width="100%"
-              value={password}
-              autoComplete="new-password"
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </FormControl>
-          <FormControl
-            label="パスワード（確認）"
-            id="signup-password-confirm"
-            statusLabels={<RequiredLabel/>}
-          >
-            <Input
+              supplementaryMessage="8文字以上で入力してください"
+              statusLabels={<RequiredLabel/>}
+            >
+              <Input
+                id="signup-password"
+                name="password"
+                type="password"
+                width="100%"
+                value={password}
+                autoComplete="new-password"
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </FormControl>
+            <FormControl
+              label="パスワード（確認）"
               id="signup-password-confirm"
-              name="confirmPassword"
-              type="password"
-              width="100%"
-              value={confirmPassword}
-              autoComplete="new-password"
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-          </FormControl>
-        </Fieldset>
-        <Button type="submit" variant="primary" wide disabled={isSubmitting}>
-          {isSubmitting ? '登録中...' : '登録する'}
-        </Button>
-      </Stack>
-    </form>
+              statusLabels={<RequiredLabel/>}
+            >
+              <Input
+                id="signup-password-confirm"
+                name="confirmPassword"
+                type="password"
+                width="100%"
+                value={confirmPassword}
+                autoComplete="new-password"
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </FormControl>
+          </Fieldset>
+          <Button type="submit" variant="primary" wide disabled={isSubmitting}>
+            {isSubmitting ? '登録中...' : '登録する'}
+          </Button>
+        </Stack>
+      </form>
+
+      <p style={{ textAlign: 'center', margin: 0 }}>または</p>
+
+      <SocialAuthButtons onError={setErrorMessage} />
+    </Stack>
   );
 };
 

@@ -11,6 +11,7 @@ import {
 } from 'smarthr-ui';
 import { useAuth } from '../../hooks/useAuth';
 import { isValidEmail } from '../../utils/validation';
+import { SocialAuthButtons } from './SocialAuthButtons';
 
 export const LoginForm: FC = () => {
   const navigate = useNavigate();
@@ -48,42 +49,48 @@ export const LoginForm: FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <Stack gap={1.5}>
-        {errorMessage && (
-          <ResponseMessage status="error">ログインエラー</ResponseMessage>
-        )}
-        <Fieldset legend="ログイン" innerMargin={1}>
-          <FormControl label="メールアドレス" id="login-email" statusLabels={<RequiredLabel/>}>
-            <Input
-              id="login-email"
-              name="email"
-              type="email"
-              width="100%"
-              value={email}
-              autoComplete="email"
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </FormControl>
-          <FormControl label="パスワード" id="login-password" statusLabels={<RequiredLabel/>}>
-            <Input
-              id="login-password"
-              name="password"
-              type="password"
-              width="100%"
-              value={password}
-              autoComplete="current-password"
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </FormControl>
-        </Fieldset>
-        <Button type="submit" variant="primary" wide disabled={isSubmitting}>
-          {isSubmitting ? 'ログイン中...' : 'ログイン'}
-        </Button>
-      </Stack>
-    </form>
+    <Stack gap={1.5}>
+      <form onSubmit={handleSubmit} noValidate>
+        <Stack gap={1.5}>
+          {errorMessage && (
+            <ResponseMessage status="error">ログインエラー</ResponseMessage>
+          )}
+          <Fieldset legend="ログイン" innerMargin={1}>
+            <FormControl label="メールアドレス" id="login-email" statusLabels={<RequiredLabel/>}>
+              <Input
+                id="login-email"
+                name="email"
+                type="email"
+                width="100%"
+                value={email}
+                autoComplete="email"
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </FormControl>
+            <FormControl label="パスワード" id="login-password" statusLabels={<RequiredLabel/>}>
+              <Input
+                id="login-password"
+                name="password"
+                type="password"
+                width="100%"
+                value={password}
+                autoComplete="current-password"
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </FormControl>
+          </Fieldset>
+          <Button type="submit" variant="primary" wide disabled={isSubmitting}>
+            {isSubmitting ? 'ログイン中...' : 'ログイン'}
+          </Button>
+        </Stack>
+      </form>
+
+      <p style={{ textAlign: 'center', margin: 0 }}>または</p>
+
+      <SocialAuthButtons onError={setErrorMessage} />
+    </Stack>
   );
 };
 
