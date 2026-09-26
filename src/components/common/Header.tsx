@@ -20,7 +20,9 @@ export const Header: FC = () => {
         className="app-header__inner"
       >
         <Link to="/" className="app-header__logo">
-          <PageHeading autoPageTitle={false}>次世代フリマ</PageHeading>
+          <PageHeading autoPageTitle={false}>
+            <img src="./logo256.png" alt="次世代フリマ" width={96} />
+          </PageHeading>
         </Link>
         <Cluster gap={1} align="center">
           <Button variant="text" onClick={() => navigate("/products")}>
