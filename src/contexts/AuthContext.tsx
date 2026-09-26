@@ -16,6 +16,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { initializeApp } from "firebase/app";
+import { getAnalytics, Analytics } from "firebase/analytics";
 import type { User } from "../types/user";
 import { fetchCurrentUser } from "../api/userApi";
 
@@ -24,12 +25,15 @@ const firebaseConfig = {
   authDomain: process.env.REACT_APP_AUTH_DOMAIN,
   projectId: process.env.REACT_APP_PROJECT_ID,
   storageBucket: process.env.REACT_APP_STORAGE_BUCKET,
-  messagingSenderId: process.env.REACT_APP_MESSAGEING_SENDER_ID,
+  messagingSenderId: process.env.REACT_APP_MESSAGING_SENDER_ID,
   appId: process.env.REACT_APP_APP_ID,
+  measurementId: process.env.REACT_APP_MEASUREMENT_ID,
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
+
 export const firebaseAuth: Auth = getAuth(firebaseApp);
+export const firebaseAnalytics: Analytics = getAnalytics(firebaseApp);
 
 // 一定期間操作がない場合に自動ログアウトするまでのミリ秒（30分）
 const AUTO_LOGOUT_MS = 30 * 60 * 1000;
