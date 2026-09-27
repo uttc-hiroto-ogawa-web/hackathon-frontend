@@ -8,17 +8,37 @@ import {
 } from "react";
 import {
   Auth,
+  GoogleAuthProvider,
+  OAuthProvider,
   User as FirebaseUser,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
 } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import { getAnalytics, Analytics } from "firebase/analytics";
 import type { User } from "../types/user";
-import { fetchCurrentUser } from "../api/userApi";
+import { fetchCurrentUser, registerUserProfile } from "../api/userApi";
+
+/**
+ * fetchCurrentUser が「未登録ユーザー」を表すエラーを投げたかどうかを判定する。
+ * axios / fetch など api/client.ts 側の実装によってエラーの形が変わるため、
+ * 代表的な形（status / response.status / statusCode）を一通りチェックしている。
+ * 実際の client.ts の実装に合わせて調整すること。
+ */
+const isNotFoundError = (error: unknown): boolean => {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const status =
+    (error as { status?: number }).status ??
+    (error as { statusCode?: number }).statusCode ??
+    (error as { response?: { status?: number } }).response?.status;
+  return status === 404;
+};
 
 const firebaseConfig = {
   apiKey: process.env.REACT_APP_API_KEY,
@@ -44,6 +64,8 @@ export type AuthContextValue = {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
+  loginWithApple: () => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -64,12 +86,35 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
       setFirebaseUser(user);
       if (user) {
+        const idToken = await user.getIdToken();
         try {
-          const profile = await fetchCurrentUser(await user.getIdToken());
+          const profile = await fetchCurrentUser(idToken);
           setCurrentUser(profile);
         } catch (error) {
-          console.error("ユーザー情報の取得に失敗しました", error);
-          setCurrentUser(null);
+          if (isNotFoundError(error)) {
+            // Google/Apple等の外部認証で初めてサインインした場合など、
+            // バックエンドにまだプロフィールが存在しないケース。
+            try {
+              await registerUserProfile({
+                displayName:
+                  user.displayName ??
+                  user.email?.split("@")[0] ??
+                  "未設定ユーザー",
+                email: user.email ?? "",
+              });
+              const profile = await fetchCurrentUser(idToken);
+              setCurrentUser(profile);
+            } catch (registerError) {
+              console.error(
+                "初回プロフィール登録に失敗しました",
+                registerError,
+              );
+              setCurrentUser(null);
+            }
+          } else {
+            console.error("ユーザー情報の取得に失敗しました", error);
+            setCurrentUser(null);
+          }
         }
       } else {
         setCurrentUser(null);
@@ -122,12 +167,36 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     await createUserWithEmailAndPassword(firebaseAuth, email, password);
   };
 
+  // Googleアカウントでのポップアップ認証
+  const loginWithGoogle = async () => {
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(firebaseAuth, provider);
+  };
+
+  // Appleアカウントでのポップアップ認証
+  const loginWithApple = async () => {
+    const provider = new OAuthProvider("apple.com");
+    // Apple側で email / name のスコープを要求しておく
+    provider.addScope("email");
+    provider.addScope("name");
+    await signInWithPopup(firebaseAuth, provider);
+  };
+
   const logout = async () => {
     await signOut(firebaseAuth);
   };
 
   const value = useMemo<AuthContextValue>(
-    () => ({ currentUser, firebaseUser, isLoading, login, signUp, logout }),
+    () => ({
+      currentUser,
+      firebaseUser,
+      isLoading,
+      login,
+      signUp,
+      loginWithGoogle,
+      loginWithApple,
+      logout,
+    }),
     [currentUser, firebaseUser, isLoading],
   );
 
