@@ -38,7 +38,6 @@ export const LoginForm: FC = () => {
     try {
       await login(email, password);
       navigate("/");
-      console.log("currentUser:", login);
     } catch (error) {
       console.error(error);
       setErrorMessage(
