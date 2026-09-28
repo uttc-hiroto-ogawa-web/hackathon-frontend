@@ -56,8 +56,7 @@ export const firebaseAuth: Auth = getAuth(firebaseApp);
 export const firebaseAnalytics: Analytics = getAnalytics(firebaseApp);
 
 // 一定期間操作がない場合に自動ログアウトするまでのミリ秒（30分）
-const AUTO_LOGOUT_MS = 30 * 60 * 1000;
-
+const AUTO_LOGOUT_MS = Number(process.env.REACT_APP_AUTO_LOGOUT_MS) * 60 * 1000;
 export type AuthContextValue = {
   currentUser: User | null;
   firebaseUser: FirebaseUser | null;
