@@ -37,8 +37,8 @@ export const LoginForm: FC = () => {
     setIsSubmitting(true);
     try {
       await login(email, password);
-      navigate("/mypage");
-      console.log("currentUser:",login)
+      navigate("/");
+      console.log("currentUser:", login);
     } catch (error) {
       console.error(error);
       setErrorMessage(
