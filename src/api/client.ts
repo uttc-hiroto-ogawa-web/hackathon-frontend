@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { AxiosInstance } from "axios";
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: process.env.REACT_APP_API_BASE_URL,
@@ -16,12 +16,12 @@ const getCsrfTokenFromCookie = (): string | undefined => {
 };
 
 apiClient.interceptors.request.use((config) => {
-  const method = (config.method ?? 'get').toUpperCase();
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+  const method = (config.method ?? "get").toUpperCase();
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
     const csrfToken = getCsrfTokenFromCookie();
     if (csrfToken) {
       config.headers = config.headers ?? {};
-      config.headers['X-CSRF-Token'] = csrfToken;
+      config.headers["X-CSRF-Token"] = csrfToken;
     }
   }
   return config;
