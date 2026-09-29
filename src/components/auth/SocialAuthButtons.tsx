@@ -1,9 +1,9 @@
-import { FC, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, Stack } from 'smarthr-ui';
-import { useAuth } from '../../hooks/useAuth';
+import { FC, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button, Stack } from "smarthr-ui";
+import { useAuth } from "../../hooks/useAuth";
 
-type SocialProvider = 'google' | 'apple';
+type SocialProvider = "google" | "apple";
 
 type Props = {
   // 呼び出し元のエラーメッセージ表示欄にエラーを渡すためのコールバック
@@ -13,23 +13,31 @@ type Props = {
 export const SocialAuthButtons: FC<Props> = ({ onError }) => {
   const navigate = useNavigate();
   const { loginWithGoogle, loginWithApple } = useAuth();
-  const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
+  const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(
+    null,
+  );
 
   const handleSocialLogin = async (provider: SocialProvider) => {
     setPendingProvider(provider);
+    console.log("setPendingProvider(~/src/components/auth/SocialButtons.tsx)");
     try {
-      if (provider === 'google') {
+      if (provider === "google") {
         await loginWithGoogle();
       } else {
         await loginWithApple();
       }
-      navigate('/');
+      navigate("/");
     } catch (error) {
       console.error(error);
       const code = (error as { code?: string })?.code;
       // ユーザーが自分でポップアップを閉じた場合はエラー表示しない
-      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        onError?.('外部サービスでの認証に失敗しました。時間をおいて再度お試しください。');
+      if (
+        code !== "auth/popup-closed-by-user" &&
+        code !== "auth/cancelled-popup-request"
+      ) {
+        onError?.(
+          "外部サービスでの認証に失敗しました。時間をおいて再度お試しください。",
+        );
       }
     } finally {
       setPendingProvider(null);
@@ -41,18 +49,18 @@ export const SocialAuthButtons: FC<Props> = ({ onError }) => {
       <Button
         type="button"
         wide
-        onClick={() => handleSocialLogin('google')}
+        onClick={() => handleSocialLogin("google")}
         disabled={pendingProvider !== null}
       >
-        {pendingProvider === 'google' ? '接続中...' : 'Googleで続ける'}
+        {pendingProvider === "google" ? "接続中..." : "Googleで続ける"}
       </Button>
       <Button
         type="button"
         wide
-        onClick={() => handleSocialLogin('apple')}
+        onClick={() => handleSocialLogin("apple")}
         disabled={pendingProvider !== null}
       >
-        {pendingProvider === 'apple' ? '接続中...' : 'Appleで続ける'}
+        {pendingProvider === "apple" ? "接続中..." : "Appleで続ける"}
       </Button>
     </Stack>
   );

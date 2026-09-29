@@ -7,6 +7,9 @@ export const Header: FC = () => {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
 
+  //Delete予定
+  console.log("currentUser:", currentUser);
+
   const handleLogout = async () => {
     await logout();
     navigate("/login");

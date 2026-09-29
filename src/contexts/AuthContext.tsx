@@ -169,7 +169,9 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   // Googleアカウントでのポップアップ認証
   const loginWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
+    console.log("172");
     await signInWithPopup(firebaseAuth, provider);
+    console.log("173");
   };
 
   // Appleアカウントでのポップアップ認証
