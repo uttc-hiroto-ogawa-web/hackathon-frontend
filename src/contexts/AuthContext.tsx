@@ -48,6 +48,7 @@ const firebaseConfig = {
   messagingSenderId: process.env.REACT_APP_MESSAGING_SENDER_ID,
   appId: process.env.REACT_APP_APP_ID,
   measurementId: process.env.REACT_APP_MEASUREMENT_ID,
+  baseURL: process.env.REACT_APP_API_BASE_URL
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
@@ -169,9 +170,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   // Googleアカウントでのポップアップ認証
   const loginWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
-    console.log("172");
     await signInWithPopup(firebaseAuth, provider);
-    console.log("173");
   };
 
   // Appleアカウントでのポップアップ認証
