@@ -3,18 +3,8 @@ import type { RegisterUserPayload, User } from '../types/user';
 
 /** Firebase認証済みユーザーに紐づくアプリ内プロフィールを取得する */
 export const fetchCurrentUser = async (token: string): Promise<User> => {
-
-  //後で直す
-  console.log("fetchCurrentUser token exists:", !!token);
-
-  const headers = authHeader(token);
-  console.log(
-    "Authorization header configured:",
-    !!headers.Authorization,
-  );
-
-  const { data } = await apiClient.get<User>("/api/users/me", {
-    headers,
+  const { data } = await apiClient.get<User>('/api/users/me', {
+    headers: authHeader(token),
   });
   return data;
 };
