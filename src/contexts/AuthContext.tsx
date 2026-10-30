@@ -48,6 +48,7 @@ const firebaseConfig = {
   messagingSenderId: process.env.REACT_APP_MESSAGING_SENDER_ID,
   appId: process.env.REACT_APP_APP_ID,
   measurementId: process.env.REACT_APP_MEASUREMENT_ID,
+  baseURL: process.env.REACT_APP_API_BASE_URL
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
