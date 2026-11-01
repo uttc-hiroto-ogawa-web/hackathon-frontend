@@ -1,5 +1,5 @@
 import { apiClient, authHeader } from "./client";
-import type { RegisterUserPayload, User } from "../types/user";
+import type { User } from "../types/user";
 
 /** Firebase認証済みユーザーに紐づくアプリ内プロフィールを取得する */
 export const fetchCurrentUser = async (token: string): Promise<User> => {
