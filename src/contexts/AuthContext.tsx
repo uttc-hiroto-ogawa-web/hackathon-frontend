@@ -34,7 +34,7 @@ const isNotProvisionedError = (error: unknown): boolean => {
   }
   const response = (
     error as {
-      response?: { status?: number; data?: { code?: string } };
+      response?: { status?: number; data?: { code?: string; error?: string } };
     }
   ).response;
   const status =
@@ -43,8 +43,14 @@ const isNotProvisionedError = (error: unknown): boolean => {
     (error as { statusCode?: number }).statusCode;
 
   if (status === 404) return true;
-  if (status === 403 && response?.data?.code === "USER_NOT_PROVISIONED") {
-    return true;
+
+  if (status === 403) {
+    const code = response?.data?.code;
+    const message = response?.data?.error ?? "";
+    // codeが無い旧バックエンドにも対応するため、メッセージでも判定する
+    return (
+      code === "USER_NOT_PROVISIONED" || message.includes("not provisioned")
+    );
   }
   return false;
 };
