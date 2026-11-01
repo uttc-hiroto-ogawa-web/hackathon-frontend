@@ -19,7 +19,6 @@ export const SocialAuthButtons: FC<Props> = ({ onError }) => {
 
   const handleSocialLogin = async (provider: SocialProvider) => {
     setPendingProvider(provider);
-    console.log("setPendingProvider(~/src/components/auth/SocialButtons.tsx)");
     try {
       if (provider === "google") {
         await loginWithGoogle();
