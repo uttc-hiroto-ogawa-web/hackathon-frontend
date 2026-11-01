@@ -24,20 +24,29 @@ import type { User } from "../types/user";
 import { fetchCurrentUser, registerUserProfile } from "../api/userApi";
 
 /**
- * fetchCurrentUser が「未登録ユーザー」を表すエラーを投げたかどうかを判定する。
- * axios / fetch など api/client.ts 側の実装によってエラーの形が変わるため、
- * 代表的な形（status / response.status / statusCode）を一通りチェックしている。
- * 実際の client.ts の実装に合わせて調整すること。
+ * バックエンドの「未登録ユーザー」を判定する。
+ * - 404: 従来想定していたケース
+ * - 403 かつ code === "USER_NOT_PROVISIONED": 現在のバックエンドの実際の応答
  */
-const isNotFoundError = (error: unknown): boolean => {
+const isNotProvisionedError = (error: unknown): boolean => {
   if (typeof error !== "object" || error === null) {
     return false;
   }
+  const response = (
+    error as {
+      response?: { status?: number; data?: { code?: string } };
+    }
+  ).response;
   const status =
+    response?.status ??
     (error as { status?: number }).status ??
-    (error as { statusCode?: number }).statusCode ??
-    (error as { response?: { status?: number } }).response?.status;
-  return status === 404;
+    (error as { statusCode?: number }).statusCode;
+
+  if (status === 404) return true;
+  if (status === 403 && response?.data?.code === "USER_NOT_PROVISIONED") {
+    return true;
+  }
+  return false;
 };
 
 const firebaseConfig = {
@@ -91,18 +100,22 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           const profile = await fetchCurrentUser(idToken);
           setCurrentUser(profile);
         } catch (error) {
-          if (isNotFoundError(error)) {
-            // Google/Apple等の外部認証で初めてサインインした場合など、
+          if (isNotProvisionedError(error)) {
+            // 変更: 判定関数
+            // Google/Apple等で初めてサインインした場合など、
             // バックエンドにまだプロフィールが存在しないケース。
             try {
-              await registerUserProfile({
-                displayName:
-                  user.displayName ??
-                  user.email?.split("@")[0] ??
-                  "未設定ユーザー",
-                email: user.email ?? "",
-              });
-              const profile = await fetchCurrentUser(idToken);
+              const profile = await registerUserProfile(
+                // 変更: トークンを渡し、戻り値を使う
+                {
+                  displayName:
+                    user.displayName ??
+                    user.email?.split("@")[0] ??
+                    "未設定ユーザー",
+                  email: user.email ?? "",
+                },
+                idToken,
+              );
               setCurrentUser(profile);
             } catch (registerError) {
               console.error(
