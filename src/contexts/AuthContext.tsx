@@ -15,11 +15,10 @@ import {
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithRedirect,
+  signInWithPopup,
   signOut,
 } from "firebase/auth";
 import { initializeApp } from "firebase/app";
-import { getRedirectResult } from "firebase/auth";
 import { getAnalytics, Analytics } from "firebase/analytics";
 import type { User } from "../types/user";
 import { fetchCurrentUser, registerUserProfile } from "../api/userApi";
@@ -49,7 +48,7 @@ const firebaseConfig = {
   messagingSenderId: process.env.REACT_APP_MESSAGING_SENDER_ID,
   appId: process.env.REACT_APP_APP_ID,
   measurementId: process.env.REACT_APP_MEASUREMENT_ID,
-  baseURL: process.env.REACT_APP_API_BASE_URL,
+  baseURL: process.env.REACT_APP_API_BASE_URL
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
@@ -125,13 +124,6 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
 
     return () => unsubscribe();
   }, []);
-  
-  useEffect(() => {
-    getRedirectResult(firebaseAuth).catch((e) => {
-      console.error("リダイレクトログイン失敗", e.code, e.message);
-      // 必要に応じてUIにエラー表示
-    });
-  }, []);
 
   // 一定期間操作がない場合に自動ログアウトする（セキュリティ要件対応）
   useEffect(() => {
@@ -178,7 +170,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   // Googleアカウントでのポップアップ認証
   const loginWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
-    await signInWithRedirect(firebaseAuth, provider);
+    await signInWithPopup(firebaseAuth, provider);
   };
 
   // Appleアカウントでのポップアップ認証
@@ -187,7 +179,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     // Apple側で email / name のスコープを要求しておく
     provider.addScope("email");
     provider.addScope("name");
-    await signInWithRedirect(firebaseAuth, provider);
+    await signInWithPopup(firebaseAuth, provider);
   };
 
   const logout = async () => {
