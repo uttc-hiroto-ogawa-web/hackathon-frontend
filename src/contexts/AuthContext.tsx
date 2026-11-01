@@ -15,7 +15,7 @@ import {
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithRedirect,
+  signInWithPopup,
   signOut,
 } from "firebase/auth";
 import { initializeApp } from "firebase/app";
@@ -170,7 +170,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   // Googleアカウントでのポップアップ認証
   const loginWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
-    await signInWithRedirect(firebaseAuth, provider);
+    await signInWithPopup(firebaseAuth, provider);
   };
 
   // Appleアカウントでのポップアップ認証
@@ -179,7 +179,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     // Apple側で email / name のスコープを要求しておく
     provider.addScope("email");
     provider.addScope("name");
-    await signInWithRedirect(firebaseAuth, provider);
+    await signInWithPopup(firebaseAuth, provider);
   };
 
   const logout = async () => {
