@@ -1,85 +1,55 @@
-import { FC, SubmitEvent, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Base,
-  Button,
-  Fieldset,
-  FormControl,
-  Input,
-  RequiredLabel,
-  ResponseMessage,
-  Stack,
-  Text,
-} from 'smarthr-ui';
-import { useProductDetail } from '../../hooks/useProducts';
-import { usePurchase } from '../../hooks/usePurchase';
-import { formatPrice } from '../../utils/format';
-import { Loading } from '../common/Loading';
+import { FC, FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button, FormControl, Input, ResponseMessage, Stack, Text } from "smarthr-ui";
+import { usePurchase } from "../../hooks/usePurchase";
+import { MESSAGES } from "../../utils/validation";
+import { decodeEscaped, formatPrice } from "../../utils/format";
+import type { Product } from "../../types/product";
 
-export const PurchaseForm: FC = () => {
-  const { productId } = useParams<{ productId: string }>();
+type Props = {
+  product: Product;
+};
+
+export const PurchaseForm: FC<Props> = ({ product }) => {
   const navigate = useNavigate();
-  const { product, isLoading } = useProductDetail(productId);
-  const {
-    shippingAddress,
-    setShippingAddress,
-    isSubmitting,
-    errorMessage,
-    isCompleted,
-    submitPurchase,
-    resetPurchaseState,
-  } = usePurchase();
+  const { shippingAddress, setShippingAddress, isSubmitting, errorMessage, submitPurchase, resetPurchaseState } =
+    usePurchase();
 
-  // 購入完了(purchaseCompletedAtom)を検知してマイページへ遷移する
-  useEffect(() => {
-    if (isCompleted) {
-      resetPurchaseState();
-      navigate('/mypage');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCompleted]);
-
-  if (isLoading) {
-    return <Loading text="商品情報を読み込んでいます..." />;
-  }
-
-  if (!product) {
-    return <Text color="TEXT_BLACK" emphasis>商品が見つかりませんでした。</Text>;
-  }
-
-  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await submitPurchase(product.id);
+    if (await submitPurchase(product.id)) {
+      resetPurchaseState();
+      navigate("/mypage");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap={1.5}>
+        <Text weight="bold">{decodeEscaped(product.title)}</Text>
+        <Text size="L" weight="bold">
+          {formatPrice(product.price)}
+        </Text>
+        <Text size="S" color="TEXT_GREY">
+          このアプリでは決済は行いません。購入を確定すると出品者に通知されます。
+        </Text>
         {errorMessage && (
-          <ResponseMessage status="error">入力エラー</ResponseMessage>
+          <ResponseMessage status="error" role="alert">
+            {errorMessage}
+          </ResponseMessage>
         )}
-        <Base padding={1}>
-          <Stack gap={0.5}>
-            <Text weight="bold">{product.title}</Text>
-            <Text size="L">{formatPrice(product.price)}</Text>
-            <Text size="S" color="TEXT_GREY">
-              ※本ハッカソンでは決済API連携は行わず、購入確定のみ行います。
-            </Text>
-          </Stack>
-        </Base>
-        <Fieldset legend="配送先情報" innerMargin={1}>
-          <FormControl label="配送先住所" id="shipping-address" statusLabels={<RequiredLabel/>}>
-            <Input
-              id="shipping-address"
-              width="100%"
-              value={shippingAddress}
-              onChange={(e) => setShippingAddress(e.target.value)}
-              required
-            />
-          </FormControl>
-        </Fieldset>
-        <Button type="submit" variant="primary" wide disabled={isSubmitting}>
-          {isSubmitting ? '購入処理中...' : '購入を確定する'}
+        <FormControl label="配送先住所（必須）" helpMessage={MESSAGES.address}>
+          <Input
+            name="shippingAddress"
+            width="100%"
+            value={shippingAddress}
+            maxLength={50}
+            autoComplete="street-address"
+            onChange={(e) => setShippingAddress(e.target.value)}
+          />
+        </FormControl>
+        <Button type="submit" variant="primary" wide loading={isSubmitting}>
+          購入を確定する
         </Button>
       </Stack>
     </form>

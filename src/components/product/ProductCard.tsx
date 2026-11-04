@@ -1,57 +1,62 @@
 import { FC } from "react";
 import { Link } from "react-router-dom";
-import { Base, Cluster, Heading, Text } from "smarthr-ui";
+import { Button, Cluster, Stack, Text } from "smarthr-ui";
+import { useAuth } from "../../hooks/useAuth";
 import { useProducts } from "../../hooks/useProducts";
-import { useAI } from "../../hooks/useAI";
-import { formatPrice } from "../../utils/format";
+import { resolveImageUrl } from "../../api/client";
+import { categoryLabel, type Product } from "../../types/product";
+import { decodeEscaped, formatPrice } from "../../utils/format";
 
-type ProductCardProps = {
-  // どの商品を表示するかのみを受け取り、商品データ自体はJotaiのグローバルキャッシュから取得する
-  productId: string;
+type Props = {
+  product: Product;
 };
 
-export const ProductCard: FC<ProductCardProps> = ({ productId }) => {
-  const { getProductById, likedProductIds, toggleLike } = useProducts();
-  const { flagInappropriate } = useAI();
-
-  const product = getProductById(productId);
-  if (!product) {
-    return null;
-  }
-
-  const isLiked = likedProductIds.has(product.id);
-  const isFlagged = flagInappropriate(product.id);
+export const ProductCard: FC<Props> = ({ product }) => {
+  const { currentUser } = useAuth();
+  const { likedProductIds, toggleLike } = useProducts();
+  const liked = likedProductIds.has(product.id);
+  const isSold = product.status === "sold";
 
   return (
-    <Base className="product-card" padding={1}>
+    <article className="product-card">
       <Link to={`/products/${product.id}`} className="product-card__link">
-        <img
-          src={product.imageUrl}
-          alt={product.title}
-          className="product-card__image"
-        />
-        <Heading type="subBlockTitle" className="product-card__title">
-          {product.title}
-        </Heading>
-        <Cluster justify="space-between" align="center">
-          <Text weight="bold">{formatPrice(product.price)}</Text>
-          {isFlagged && (
-            <Text size="S" color="TEXT_BLACK" emphasis>
-              要確認
-            </Text>
+        <div className="product-card__image-wrap">
+          {product.image_url ? (
+            <img
+              className="product-card__image"
+              src={resolveImageUrl(product.image_url)}
+              alt={decodeEscaped(product.title)}
+              loading="lazy"
+            />
+          ) : (
+            <div className="product-card__image product-card__image--empty">No Image</div>
           )}
-        </Cluster>
+          {isSold && <span className="product-card__sold">SOLD</span>}
+        </div>
+        <Stack gap={0.25} className="product-card__body">
+          <Text weight="bold">{decodeEscaped(product.title)}</Text>
+          <Text size="S" color="TEXT_GREY">
+            {categoryLabel(product.category)}
+          </Text>
+          <Text weight="bold">{formatPrice(product.price)}</Text>
+        </Stack>
       </Link>
-      <button
-        type="button"
-        className={`product-card__like-button${isLiked ? " is-liked" : ""}`}
-        onClick={() => toggleLike(product.id)}
-        aria-pressed={isLiked}
-        aria-label={isLiked ? "いいねを取り消す" : "いいねする"}
-      >
-        {isLiked ? "♥" : "♡"} {product.likeCount ?? 0}
-      </button>
-    </Base>
+      <Cluster justify="space-between" align="center" className="product-card__footer">
+        <Text size="S" color="TEXT_GREY">
+          ♥ {product.like_count}
+        </Text>
+        {currentUser && currentUser.id !== product.seller_id && (
+          <Button
+            size="s"
+            variant={liked ? "primary" : "secondary"}
+            aria-pressed={liked}
+            onClick={() => void toggleLike(product.id)}
+          >
+            {liked ? "いいね済み" : "いいね"}
+          </Button>
+        )}
+      </Cluster>
+    </article>
   );
 };
 

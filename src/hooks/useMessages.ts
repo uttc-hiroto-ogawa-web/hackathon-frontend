@@ -1,114 +1,148 @@
-import { useAtom } from 'jotai';
-import { useCallback, useEffect } from 'react';
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useCallback, useEffect } from "react";
 import {
-  activeRoomIdAtom,
+  activePartnerIdAtom,
+  messageErrorAtom,
   messageRoomsAtom,
   messageSendingAtom,
-  messagesByRoomAtom,
+  messagesByPartnerAtom,
   messagesLoadingAtom,
-} from '../store/messageAtoms';
+  partnerProfilesAtom,
+} from "../store/messageAtoms";
 import {
   fetchMessageRooms,
   fetchMessages,
   sendMessage as sendMessageApi,
-} from '../api/messageApi';
-import { useAuth } from './useAuth';
+} from "../api/messageApi";
+import { fetchPublicProfile } from "../api/userApi";
+import { getApiErrorMessage } from "../api/client";
+import { useAuth } from "./useAuth";
 
-export const useMessages = () => {
-  const { firebaseUser } = useAuth();
-  const [rooms, setRooms] = useAtom(messageRoomsAtom);
-  const [messagesByRoom, setMessagesByRoom] = useAtom(messagesByRoomAtom);
-  const [isLoading, setIsLoading] = useAtom(messagesLoadingAtom);
-  const [isSending, setIsSending] = useAtom(messageSendingAtom);
-  const [activeRoomId, setActiveRoomId] = useAtom(activeRoomIdAtom);
+const POLL_INTERVAL_MS = 10 * 1000;
 
-  // トークルーム一覧を取得する
+/**
+ * DMの取得(一覧・選択中の会話)を担当する。MessagesPage で1回だけ呼び出す。
+ * WebSocketの代わりに10秒ごとのポーリングで新着を反映する。
+ */
+export const useMessageSync = (partnerId: number | undefined) => {
+  const { currentUser } = useAuth();
+  const setRooms = useSetAtom(messageRoomsAtom);
+  const setMessagesByPartner = useSetAtom(messagesByPartnerAtom);
+  const setIsLoading = useSetAtom(messagesLoadingAtom);
+  const setActivePartnerId = useSetAtom(activePartnerIdAtom);
+  const setProfiles = useSetAtom(partnerProfilesAtom);
+
   useEffect(() => {
-    if (!firebaseUser) {
-      return;
-    }
+    setActivePartnerId(partnerId ?? null);
+    return () => setActivePartnerId(null);
+  }, [partnerId, setActivePartnerId]);
+
+  // 相手の表示名(まだやり取りが無い相手でも名前を出せるように公開プロフィールを取得)
+  useEffect(() => {
+    if (!currentUser || !partnerId) return;
     let isMounted = true;
-    (async () => {
-      setIsLoading(true);
+    fetchPublicProfile(partnerId)
+      .then((profile) => {
+        if (isMounted) setProfiles((prev) => ({ ...prev, [partnerId]: profile }));
+      })
+      .catch((error) => console.error("相手の情報の取得に失敗しました", error));
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUser, partnerId, setProfiles]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    let isMounted = true;
+    let first = true;
+
+    const load = async () => {
+      if (first) setIsLoading(true);
       try {
-        const token = await firebaseUser.getIdToken();
-        const fetchedRooms = await fetchMessageRooms(token);
-        if (isMounted) {
-          setRooms(fetchedRooms);
+        const rooms = await fetchMessageRooms();
+        if (isMounted) setRooms(rooms);
+        if (partnerId) {
+          const messages = await fetchMessages(partnerId);
+          if (isMounted) {
+            setMessagesByPartner((prev) => ({ ...prev, [partnerId]: messages }));
+          }
         }
       } catch (error) {
-        console.error('トーク一覧の取得に失敗しました', error);
+        console.error("メッセージの取得に失敗しました", error);
       } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        if (isMounted && first) setIsLoading(false);
+        first = false;
       }
-    })();
+    };
+
+    void load();
+    const timerId = window.setInterval(() => void load(), POLL_INTERVAL_MS);
     return () => {
       isMounted = false;
+      window.clearInterval(timerId);
     };
-  }, [firebaseUser, setIsLoading, setRooms]);
+  }, [currentUser, partnerId, setIsLoading, setMessagesByPartner, setRooms]);
+};
 
-  // 選択中のルームのメッセージを取得する
-  useEffect(() => {
-    if (!firebaseUser || !activeRoomId) {
-      return;
-    }
-    let isMounted = true;
-    (async () => {
-      try {
-        const token = await firebaseUser.getIdToken();
-        const roomMessages = await fetchMessages(activeRoomId, token);
-        if (isMounted) {
-          setMessagesByRoom((prev) => ({ ...prev, [activeRoomId]: roomMessages }));
-        }
-      } catch (error) {
-        console.error('メッセージの取得に失敗しました', error);
-      }
-    })();
-    return () => {
-      isMounted = false;
-    };
-  }, [activeRoomId, firebaseUser, setMessagesByRoom]);
+/** DMの状態を参照し、送信などの操作を行う(一覧・チャット・入力フォームから利用) */
+export const useMessages = () => {
+  const rooms = useAtomValue(messageRoomsAtom);
+  const messagesByPartner = useAtomValue(messagesByPartnerAtom);
+  const profiles = useAtomValue(partnerProfilesAtom);
+  const isLoading = useAtomValue(messagesLoadingAtom);
+  const activePartnerId = useAtomValue(activePartnerIdAtom);
+  const [isSending, setIsSending] = useAtom(messageSendingAtom);
+  const [sendError, setSendError] = useAtom(messageErrorAtom);
+  const setMessagesByPartner = useSetAtom(messagesByPartnerAtom);
+  const setRooms = useSetAtom(messageRoomsAtom);
 
-  const selectRoom = useCallback(
-    (roomId: string) => setActiveRoomId(roomId),
-    [setActiveRoomId],
-  );
+  const activeRoom = rooms.find((room) => room.partner_id === activePartnerId);
+  const activePartnerName =
+    activeRoom?.partner_name ??
+    (activePartnerId ? profiles[activePartnerId]?.username : undefined);
+  const messages = activePartnerId ? (messagesByPartner[activePartnerId] ?? []) : [];
 
+  /** 送信する。成功なら true */
   const sendMessage = useCallback(
-    async (body: string) => {
-      if (!firebaseUser || !activeRoomId) {
-        return;
-      }
+    async (content: string, productId?: number): Promise<boolean> => {
+      if (!activePartnerId) return false;
+      setSendError(null);
       setIsSending(true);
       try {
-        const token = await firebaseUser.getIdToken();
-        const message = await sendMessageApi({ roomId: activeRoomId, body }, token);
-        setMessagesByRoom((prev) => ({
+        const message = await sendMessageApi({
+          receiverId: activePartnerId,
+          content,
+          productId,
+        });
+        setMessagesByPartner((prev) => ({
           ...prev,
-          [activeRoomId]: [...(prev[activeRoomId] ?? []), message],
+          [activePartnerId]: [...(prev[activePartnerId] ?? []), message],
         }));
+        fetchMessageRooms()
+          .then(setRooms)
+          .catch(() => undefined);
+        return true;
       } catch (error) {
-        console.error('メッセージの送信に失敗しました', error);
+        console.error("メッセージの送信に失敗しました", error);
+        setSendError(
+          getApiErrorMessage(error, "メッセージの送信に失敗しました。"),
+        );
+        return false;
       } finally {
         setIsSending(false);
       }
     },
-    [activeRoomId, firebaseUser, setIsSending, setMessagesByRoom],
+    [activePartnerId, setIsSending, setMessagesByPartner, setRooms, setSendError],
   );
-
-  const activeRoom = rooms.find((room) => room.id === activeRoomId);
-  const messages = activeRoomId ? messagesByRoom[activeRoomId] ?? [] : [];
 
   return {
     rooms,
-    activeRoomId,
-    activeRoom,
+    activePartnerId,
+    activePartnerName,
     messages,
     isLoading,
     isSending,
-    selectRoom,
+    sendError,
     sendMessage,
   };
 };

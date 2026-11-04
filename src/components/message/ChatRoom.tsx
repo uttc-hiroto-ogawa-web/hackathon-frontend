@@ -1,47 +1,42 @@
-import { FC, useEffect, useRef } from 'react';
-import { Heading, Stack, Text } from 'smarthr-ui';
-import { MessageForm } from './MessageForm';
-import { useMessages } from '../../hooks/useMessages';
-import { useAuth } from '../../hooks/useAuth';
-import { formatDateTime } from '../../utils/format';
+import { FC, useEffect, useRef } from "react";
+import { Stack, Text } from "smarthr-ui";
+import { useAuth } from "../../hooks/useAuth";
+import { useMessages } from "../../hooks/useMessages";
+import { decodeEscaped, formatDateTime } from "../../utils/format";
+import { Loading } from "../common/Loading";
+import { MessageForm } from "./MessageForm";
 
 export const ChatRoom: FC = () => {
-  const { activeRoom, messages } = useMessages();
   const { currentUser } = useAuth();
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const { activePartnerId, activePartnerName, messages, isLoading } = useMessages();
+  const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    endRef.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length]);
 
-  if (!activeRoom) {
-    return <Text color="TEXT_GREY">トークルームを選択してください。</Text>;
+  if (!activePartnerId) {
+    return <Text color="TEXT_GREY">左の一覧から会話を選択してください。</Text>;
   }
 
   return (
-    <Stack gap={1} className="chat-room">
-      <Heading type="blockTitle">
-        {activeRoom.partnerName}さんとのトーク（{activeRoom.productTitle}）
-      </Heading>
-      <div className="chat-room__messages">
-        <Stack gap={0.75}>
-          {messages.map((message) => {
-            const isOwn = message.senderId === currentUser?.id;
-            return (
-              <div
-                key={message.id}
-                className={`chat-room__bubble${isOwn ? ' is-own' : ''}`}
-              >
-                {/* XSS対策: テキストはReactの標準エスケープに任せ、dangerouslySetInnerHTMLは使用しない */}
-                <Text>{message.body}</Text>
-                <Text size="XS" color="TEXT_GREY">
-                  {formatDateTime(message.createdAt)}
-                </Text>
-              </div>
-            );
-          })}
-          <div ref={bottomRef} />
-        </Stack>
+    <Stack gap={1}>
+      <h2 className="section-title">{decodeEscaped(activePartnerName)} さんとのメッセージ</h2>
+      <div className="chat-log" aria-live="polite">
+        {isLoading && messages.length === 0 && <Loading />}
+        {!isLoading && messages.length === 0 && (
+          <Text color="TEXT_GREY">メッセージを送ってみましょう。</Text>
+        )}
+        {messages.map((message) => {
+          const mine = message.sender_id === currentUser?.id;
+          return (
+            <div key={message.id} className={mine ? "chat-bubble chat-bubble--mine" : "chat-bubble"}>
+              <p className="chat-bubble__text">{decodeEscaped(message.content)}</p>
+              <span className="chat-bubble__time">{formatDateTime(message.created_at)}</span>
+            </div>
+          );
+        })}
+        <div ref={endRef} />
       </div>
       <MessageForm />
     </Stack>

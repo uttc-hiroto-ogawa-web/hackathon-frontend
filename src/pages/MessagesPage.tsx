@@ -1,36 +1,28 @@
-import { FC, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { Cluster, Heading } from 'smarthr-ui';
-import { MessageList } from '../components/message/MessageList';
-import { ChatRoom } from '../components/message/ChatRoom';
-import { Loading } from '../components/common/Loading';
-import { useMessages } from '../hooks/useMessages';
+import { FC } from "react";
+import { useParams } from "react-router-dom";
+import { useMessageSync } from "../hooks/useMessages";
+import { ChatRoom } from "../components/message/ChatRoom";
+import { MessageList } from "../components/message/MessageList";
+import { ScreenTitle } from "../components/common/ScreenTitle";
 
 export const MessagesPage: FC = () => {
-  const { roomId } = useParams<{ roomId?: string }>();
-  const { isLoading, selectRoom } = useMessages();
-
-  // URLパラメータのroomIdをグローバルなactiveRoomIdAtomに反映する
-  useEffect(() => {
-    if (roomId) {
-      selectRoom(roomId);
-    }
-  }, [roomId, selectRoom]);
-
-  if (isLoading) {
-    return <Loading text="メッセージを読み込んでいます..." />;
-  }
+  const { partnerId } = useParams<{ partnerId: string }>();
+  const id = Number(partnerId);
+  // 取得(ポーリング)はこのページで1回だけ行う
+  useMessageSync(Number.isInteger(id) && id > 0 ? id : undefined);
 
   return (
-    <Cluster gap={1.5} className="messages-page">
-      <div className="messages-page__list">
-        <Heading type="blockTitle">メッセージ</Heading>
-        <MessageList />
+    <div>
+      <ScreenTitle>メッセージ</ScreenTitle>
+      <div className="messages-layout">
+        <aside className="messages-layout__list">
+          <MessageList />
+        </aside>
+        <section className="messages-layout__room">
+          <ChatRoom />
+        </section>
       </div>
-      <div className="messages-page__room">
-        <ChatRoom />
-      </div>
-    </Cluster>
+    </div>
   );
 };
 

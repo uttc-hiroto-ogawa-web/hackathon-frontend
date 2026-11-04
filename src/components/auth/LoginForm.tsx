@@ -1,47 +1,50 @@
-import { FC, SubmitEvent, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { FC, FormEvent, useState } from "react";
 import {
   Button,
   Fieldset,
   FormControl,
   Input,
   ResponseMessage,
-  RequiredLabel,
   Stack,
+  Text,
 } from "smarthr-ui";
+import { describeAuthError } from "../../contexts/AuthContext";
 import { useAuth } from "../../hooks/useAuth";
 import { isValidEmail } from "../../utils/validation";
 import { SocialAuthButtons } from "./SocialAuthButtons";
 
 export const LoginForm: FC = () => {
-  const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, authError, clearAuthError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+  // 画面内のエラー、またはAuthContext由来のエラー(無操作ログアウト・認証失敗など)
+  const shownError = errorMessage ?? authError;
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
+    clearAuthError();
 
     if (!isValidEmail(email)) {
       setErrorMessage("メールアドレスの形式が正しくありません。");
       return;
     }
-    if (password.length < 8) {
-      setErrorMessage("パスワードは8文字以上で入力してください。");
+    if (password.length === 0) {
+      setErrorMessage("パスワードを入力してください。");
       return;
     }
 
     setIsSubmitting(true);
     try {
+      // 成功すると AuthContext が状態を更新し、LoginPage 側で画面遷移する
       await login(email, password);
-      navigate("/");
     } catch (error) {
       console.error(error);
       setErrorMessage(
-        "ログインに失敗しました。メールアドレスまたはパスワードをご確認ください。",
+        describeAuthError(error) ?? "ログインに失敗しました。",
       );
     } finally {
       setIsSubmitting(false);
@@ -52,50 +55,40 @@ export const LoginForm: FC = () => {
     <Stack gap={1.5}>
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap={1.5}>
-          {errorMessage && (
-            <ResponseMessage status="error">ログインエラー</ResponseMessage>
+          {shownError && (
+            <ResponseMessage status="error" role="alert">
+              {shownError}
+            </ResponseMessage>
           )}
-          <Fieldset legend="ログイン" innerMargin={1}>
-            <FormControl
-              label="メールアドレス"
-              id="login-email"
-              statusLabels={<RequiredLabel />}
-            >
+          <Fieldset legend="メールアドレスでログイン" innerMargin={1}>
+            <FormControl label="メールアドレス（必須）">
               <Input
-                id="login-email"
                 name="email"
                 type="email"
                 width="100%"
                 value={email}
                 autoComplete="email"
                 onChange={(e) => setEmail(e.target.value)}
-                required
               />
             </FormControl>
-            <FormControl
-              label="パスワード"
-              id="login-password"
-              statusLabels={<RequiredLabel />}
-            >
+            <FormControl label="パスワード（必須）">
               <Input
-                id="login-password"
                 name="password"
                 type="password"
                 width="100%"
                 value={password}
                 autoComplete="current-password"
                 onChange={(e) => setPassword(e.target.value)}
-                required
               />
             </FormControl>
           </Fieldset>
-          <Button type="submit" variant="primary" wide disabled={isSubmitting}>
-            {isSubmitting ? "ログイン中..." : "ログイン"}
+          <Button type="submit" variant="primary" wide loading={isSubmitting}>
+            ログイン
           </Button>
         </Stack>
       </form>
 
-      <p style={{ textAlign: "center", margin: 0 }}>または</p>
+      <Text className="auth-divider">または</Text>
 
       <SocialAuthButtons onError={setErrorMessage} />
     </Stack>

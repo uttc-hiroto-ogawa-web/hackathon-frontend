@@ -1,5 +1,5 @@
-import { useContext } from 'react';
-import { AuthContext, AuthContextValue } from '../contexts/AuthContext';
+import { useContext } from "react";
+import { AuthContext, AuthContextValue } from "../contexts/AuthContext";
 
 /**
  * Firebase認証状態はコンポーネントツリーの最上位でしか初期化できないため
@@ -9,7 +9,7 @@ import { AuthContext, AuthContextValue } from '../contexts/AuthContext';
 export const useAuth = (): AuthContextValue => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuthはAuthProviderの内側で使用してください。');
+    throw new Error("useAuthはAuthProviderの内側で使用してください。");
   }
   return context;
 };

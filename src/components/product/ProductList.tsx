@@ -1,46 +1,44 @@
-import { FC, useEffect } from 'react';
-import { Cluster, Pagination, Text } from 'smarthr-ui';
-import { ProductCard } from './ProductCard';
-import { Loading } from '../common/Loading';
-import { useProducts } from '../../hooks/useProducts';
-import { useAI } from '../../hooks/useAI';
+import { FC } from "react";
+import { Button, Cluster, Stack, Text } from "smarthr-ui";
+import { useProducts } from "../../hooks/useProducts";
+import { Loading } from "../common/Loading";
+import { ProductCard } from "./ProductCard";
 
+/** 商品一覧(取得は呼び出し元ページの useProductQuery が行う) */
 export const ProductList: FC = () => {
   const { products, isLoading, currentPage, totalPages, setPage } = useProducts();
-  const { scanProductsForInappropriateContent } = useAI();
 
-  // 表示中の商品に対してAIによる不適切コンテンツ検出を実行する
-  useEffect(() => {
-    if (products.length > 0) {
-      scanProductsForInappropriateContent(products);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products]);
-
-  if (isLoading) {
-    return <Loading text="商品を読み込んでいます..." />;
+  if (isLoading && products.length === 0) {
+    return <Loading />;
   }
-
   if (products.length === 0) {
-    return <Text color="TEXT_GREY">該当する商品が見つかりませんでした。</Text>;
+    return <Text color="TEXT_GREY">商品が見つかりませんでした。</Text>;
   }
 
   return (
-    <div className="product-list">
-      <Cluster gap={1.5} className="product-list__grid">
+    <Stack gap={1.5}>
+      <div className="product-grid">
         {products.map((product) => (
-          <ProductCard key={product.id} productId={product.id} />
+          <ProductCard key={product.id} product={product} />
         ))}
-      </Cluster>
+      </div>
       {totalPages > 1 && (
-        <Pagination
-          current={currentPage}
-          total={totalPages}
-          onClick={setPage}
-          padding={1}
-        />
+        <Cluster justify="center" align="center" gap={1}>
+          <Button disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+            前へ
+          </Button>
+          <Text>
+            {currentPage} / {totalPages}
+          </Text>
+          <Button
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            次へ
+          </Button>
+        </Cluster>
       )}
-    </div>
+    </Stack>
   );
 };
 

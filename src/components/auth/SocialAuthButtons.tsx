@@ -1,6 +1,6 @@
 import { FC, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Button, Stack } from "smarthr-ui";
+import { describeAuthError } from "../../contexts/AuthContext";
 import { useAuth } from "../../hooks/useAuth";
 
 type SocialProvider = "google" | "apple";
@@ -10,12 +10,13 @@ type Props = {
   onError?: (message: string) => void;
 };
 
+/**
+ * GoogleやAppleでのサインイン。FirebaseのsignInWithRedirectを使うため、ボタンを押すとページが
+ * 認証画面へ遷移し、完了後にこのアプリへ戻ってくる(戻った後の処理はAuthContextが行う)。
+ */
 export const SocialAuthButtons: FC<Props> = ({ onError }) => {
-  const navigate = useNavigate();
   const { loginWithGoogle, loginWithApple } = useAuth();
-  const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(
-    null,
-  );
+  const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null);
 
   const handleSocialLogin = async (provider: SocialProvider) => {
     setPendingProvider(provider);
@@ -25,20 +26,13 @@ export const SocialAuthButtons: FC<Props> = ({ onError }) => {
       } else {
         await loginWithApple();
       }
-      navigate("/");
+      // 成功するとここに到達する前にページ遷移が始まる
     } catch (error) {
       console.error(error);
-      const code = (error as { code?: string })?.code;
-      // ユーザーが自分でポップアップを閉じた場合はエラー表示しない
-      if (
-        code !== "auth/popup-closed-by-user" &&
-        code !== "auth/cancelled-popup-request"
-      ) {
-        onError?.(
-          "外部サービスでの認証に失敗しました。時間をおいて再度お試しください。",
-        );
+      const message = describeAuthError(error);
+      if (message) {
+        onError?.(message);
       }
-    } finally {
       setPendingProvider(null);
     }
   };
@@ -48,18 +42,18 @@ export const SocialAuthButtons: FC<Props> = ({ onError }) => {
       <Button
         type="button"
         wide
+        loading={pendingProvider === "google"}
         onClick={() => handleSocialLogin("google")}
-        disabled={pendingProvider !== null}
       >
-        {pendingProvider === "google" ? "接続中..." : "Googleで続ける"}
+        Googleで続ける
       </Button>
       <Button
         type="button"
         wide
+        loading={pendingProvider === "apple"}
         onClick={() => handleSocialLogin("apple")}
-        disabled={pendingProvider !== null}
       >
-        {pendingProvider === "apple" ? "接続中..." : "Appleで続ける"}
+        Appleで続ける
       </Button>
     </Stack>
   );

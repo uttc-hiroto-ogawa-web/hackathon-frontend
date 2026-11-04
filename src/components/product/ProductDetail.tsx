@@ -1,88 +1,100 @@
-import { FC, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useSetAtom } from 'jotai';
-import { Base, Button, Cluster, Heading, Stack, Text } from 'smarthr-ui';
-import { currentProductIdAtom } from '../../store/productAtoms';
-import { useProductDetail, useProducts } from '../../hooks/useProducts';
-import { useAuth } from '../../hooks/useAuth';
-import { formatDate, formatPrice } from '../../utils/format';
-import { QuestionAssistant } from '../ai/QuestionAssistant';
-import { Loading } from '../common/Loading';
+import { FC } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button, Cluster, Stack, Text } from "smarthr-ui";
+import { useAuth } from "../../hooks/useAuth";
+import { useProducts } from "../../hooks/useProducts";
+import { resolveImageUrl } from "../../api/client";
+import {
+  categoryLabel,
+  conditionLabel,
+  type Product,
+} from "../../types/product";
+import { decodeEscaped, formatDate, formatPrice } from "../../utils/format";
 
-export const ProductDetail: FC = () => {
-  const { productId } = useParams<{ productId: string }>();
+type Props = {
+  product: Product;
+};
+
+export const ProductDetail: FC<Props> = ({ product }) => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { product, isLoading } = useProductDetail(productId);
   const { likedProductIds, toggleLike } = useProducts();
-  const setCurrentProductId = useSetAtom(currentProductIdAtom);
-
-  // 表示中の商品IDをグローバルstateに反映し、QuestionAssistantなど他コンポーネントと共有する
-  useEffect(() => {
-    setCurrentProductId(productId ?? null);
-    return () => setCurrentProductId(null);
-  }, [productId, setCurrentProductId]);
-
-  if (isLoading) {
-    return <Loading text="商品情報を読み込んでいます..." />;
-  }
-
-  if (!product) {
-    return <Text color="TEXT_BLACK" emphasis>商品が見つかりませんでした。</Text>;
-  }
-
-  const isOwnProduct = currentUser?.id === product.sellerId;
-  const isLiked = likedProductIds.has(product.id);
+  const liked = likedProductIds.has(product.id);
+  const isOwner = currentUser?.id === product.seller_id;
+  const isSold = product.status === "sold";
 
   return (
-    <Stack gap={2} className="product-detail">
-      <img
-        src={product.imageUrl}
-        alt={product.title}
-        className="product-detail__image"
-      />
+    <div className="product-detail">
+      <div className="product-detail__image-wrap">
+        {product.image_url ? (
+          <img
+            className="product-detail__image"
+            src={resolveImageUrl(product.image_url)}
+            alt={decodeEscaped(product.title)}
+          />
+        ) : (
+          <div className="product-detail__image product-card__image--empty">No Image</div>
+        )}
+        {isSold && <span className="product-card__sold">SOLD</span>}
+      </div>
       <Stack gap={1}>
-        <Cluster justify="space-between" align="flex-start">
-          <Heading className="screenTitle">{product.title}</Heading>
-          <button
-            type="button"
-            className={`product-detail__like-button${isLiked ? ' is-liked' : ''}`}
-            onClick={() => toggleLike(product.id)}
-            aria-pressed={isLiked}
-          >
-            {isLiked ? '♥' : '♡'} {product.likeCount ?? 0}
-          </button>
-        </Cluster>
-        <Text size="XL" weight="bold">
+        <h2 className="product-detail__title">{decodeEscaped(product.title)}</h2>
+        <Text size="L" weight="bold">
           {formatPrice(product.price)}
         </Text>
-        <Text>{product.description}</Text>
-        <Base padding={1}>
-          <Stack gap={0.5}>
-            <Text size="S" color="TEXT_GREY">
-              カテゴリ: {product.category}
-            </Text>
-            <Text size="S" color="TEXT_GREY">
-              コンディション: {product.condition}
-            </Text>
-            <Text size="S" color="TEXT_GREY">
-              出品日: {formatDate(product.createdAt)}
-            </Text>
-          </Stack>
-        </Base>
-        {!isOwnProduct && (
-          <Button
-            variant="primary"
-            wide
-            disabled={product.status !== 'ON_SALE'}
-            onClick={() => navigate(`/purchase/${product.id}`)}
-          >
-            {product.status === 'ON_SALE' ? '購入手続きへ進む' : '売却済み'}
-          </Button>
-        )}
-        <QuestionAssistant />
+        <Cluster gap={1}>
+          <Text size="S" color="TEXT_GREY">
+            カテゴリ: {categoryLabel(product.category)}
+          </Text>
+          <Text size="S" color="TEXT_GREY">
+            状態: {conditionLabel(product.condition)}
+          </Text>
+          <Text size="S" color="TEXT_GREY">
+            出品日: {formatDate(product.created_at)}
+          </Text>
+        </Cluster>
+        <Text size="S" color="TEXT_GREY">
+          出品者: {decodeEscaped(product.seller?.username ?? "不明")} / ♥ {product.like_count}
+        </Text>
+        <Text className="product-detail__description">
+          {decodeEscaped(product.description)}
+        </Text>
+
+        <Cluster gap={1}>
+          {!isOwner && !isSold && (
+            <Button
+              variant="primary"
+              onClick={() =>
+                currentUser
+                  ? navigate(`/purchase/${product.id}`)
+                  : navigate("/login")
+              }
+            >
+              購入手続きへ
+            </Button>
+          )}
+          {currentUser && !isOwner && (
+            <>
+              <Button
+                variant={liked ? "primary" : "secondary"}
+                aria-pressed={liked}
+                onClick={() => void toggleLike(product.id)}
+              >
+                {liked ? "いいね済み" : "いいね"}
+              </Button>
+              <Button
+                onClick={() =>
+                  navigate(`/messages/${product.seller_id}?product=${product.id}`)
+                }
+              >
+                出品者にメッセージ
+              </Button>
+            </>
+          )}
+          {isOwner && <Text color="TEXT_GREY">あなたの出品です</Text>}
+        </Cluster>
       </Stack>
-    </Stack>
+    </div>
   );
 };
 

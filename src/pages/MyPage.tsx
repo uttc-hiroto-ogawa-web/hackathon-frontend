@@ -1,85 +1,58 @@
-import { FC } from "react";
-import { Link } from "react-router-dom";
-import { atom, useAtom } from "jotai";
-import { Base, Heading, Stack, TabBar, TabItem, Text } from "smarthr-ui";
-import { ProductCard } from "../components/product/ProductCard";
-import { Loading } from "../components/common/Loading";
+import { FC, useState } from "react";
+import { Button, Cluster, Stack, Text } from "smarthr-ui";
 import { useAuth } from "../hooks/useAuth";
 import { useMyProducts } from "../hooks/useProducts";
+import { ProductCard } from "../components/product/ProductCard";
+import { Loading } from "../components/common/Loading";
+import { ScreenTitle } from "../components/common/ScreenTitle";
+import { decodeEscaped } from "../utils/format";
 
-const selectedTabAtom = atom<"listed" | "liked">("listed");
+type Tab = "listed" | "liked" | "purchased";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "listed", label: "出品した商品" },
+  { id: "liked", label: "いいねした商品" },
+  { id: "purchased", label: "購入した商品" },
+];
 
 export const MyPage: FC = () => {
   const { currentUser } = useAuth();
-  const { listedProducts, isListedLoading, likedProducts, isLikedLoading } =
-    useMyProducts();
-  const [selectedTab, setSelectedTab] = useAtom(selectedTabAtom);
+  const { isLoading, listedProducts, likedProducts, purchasedProducts } = useMyProducts();
+  const [tab, setTab] = useState<Tab>("listed");
 
-  if (!currentUser) {
-    return <Loading />;
-  }
+  const items =
+    tab === "listed" ? listedProducts : tab === "liked" ? likedProducts : purchasedProducts;
 
   return (
-    <Stack gap={1.5} className="my-page">
-      <Heading className="screenTitle">マイページ</Heading>
-      <Base padding={1}>
-        <Stack gap={0.25}>
-          <Text weight="bold">{currentUser.displayName}</Text>
-          <Text size="S" color="TEXT_GREY">
-            {currentUser.email}
-          </Text>
-        </Stack>
-      </Base>
-
-      <TabBar>
-        <TabItem
-          id="listed"
-          onClick={() => setSelectedTab("listed")}
-          selected={selectedTab === "listed"}
-        >
-          出品した商品
-        </TabItem>
-        <TabItem
-          id="liked"
-          onClick={() => setSelectedTab("liked")}
-          selected={selectedTab === "liked"}
-        >
-          いいねした商品
-        </TabItem>
-      </TabBar>
-
-      {selectedTab === "listed" && (
-        <div id="listed-panel" role="tabpanel" aria-labelledby="listed">
-          {isListedLoading ? (
-            <Loading />
-          ) : listedProducts.length === 0 ? (
-            <Text color="TEXT_GREY">
-              まだ商品を出品していません。
-              <Link to="/sell">出品してみましょう。</Link>
-            </Text>
-          ) : (
-            <Stack gap={1}>
-              {listedProducts.map((product) => (
-                <ProductCard key={product.id} productId={product.id} />
-              ))}
-            </Stack>
-          )}
-        </div>
+    <Stack gap={1.5}>
+      <ScreenTitle>マイページ</ScreenTitle>
+      {currentUser && (
+        <Text>
+          {decodeEscaped(currentUser.name)}（@{currentUser.username}）
+        </Text>
       )}
-
-      {selectedTab === "liked" && (
-        <div id="liked-panel" role="tabpanel" aria-labelledby="liked" hidden>
-          {isLikedLoading ? (
-            <Loading />
-          ) : likedProducts.length === 0 ? (
-            <Text color="TEXT_GREY">いいねした商品はまだありません。</Text>
-          ) : (
-            <Stack gap={1}>
-              {likedProducts.map((product) => (
-                <ProductCard key={product.id} productId={product.id} />
-              ))}
-            </Stack>
-          )}
+      <Cluster gap={0.5} role="tablist">
+        {TABS.map((t) => (
+          <Button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            variant={tab === t.id ? "primary" : "secondary"}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </Button>
+        ))}
+      </Cluster>
+      {isLoading ? (
+        <Loading />
+      ) : items.length === 0 ? (
+        <Text color="TEXT_GREY">該当する商品はありません。</Text>
+      ) : (
+        <div className="product-grid">
+          {items.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
         </div>
       )}
     </Stack>

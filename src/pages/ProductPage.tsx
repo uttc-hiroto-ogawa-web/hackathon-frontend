@@ -1,48 +1,58 @@
-import { FC, useState } from 'react';
-import { Cluster, Heading, Input, Select, Stack } from 'smarthr-ui';
-import { ProductList } from '../components/product/ProductList';
-import { useProductQuery } from '../hooks/useProducts';
-import type { ProductCategory } from '../types/product';
+import { FC, useState } from "react";
+import { Button, Cluster, FormControl, Input, Select, Stack } from "smarthr-ui";
+import { useMemo } from "react";
+import { useProductQuery } from "../hooks/useProducts";
+import { ProductList } from "../components/product/ProductList";
+import { ScreenTitle } from "../components/common/ScreenTitle";
+import { CATEGORY_OPTIONS, type ProductCategory } from "../types/product";
 
-const CATEGORY_OPTIONS: { value: ProductCategory | 'ALL'; label: string }[] = [
-  { value: 'ALL', label: 'すべてのカテゴリ' },
-  { value: 'FASHION', label: 'ファッション' },
-  { value: 'ELECTRONICS', label: '家電・スマホ' },
-  { value: 'BOOK', label: '本・雑誌' },
-  { value: 'HOBBY', label: 'ホビー・グッズ' },
-  { value: 'OTHER', label: 'その他' },
+const categorySelect = [
+  { value: "", label: "すべて" },
+  ...CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
 ];
 
 export const ProductPage: FC = () => {
-  // 検索条件はこのページ限定のUI状態としてローカルに保持し、
-  // グローバルなフィルタ(productFilterAtom)にはuseProductQuery経由で反映する
-  const [keyword, setKeyword] = useState('');
-  const [category, setCategory] = useState<ProductCategory | 'ALL'>('ALL');
+  const [keywordInput, setKeywordInput] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [category, setCategory] = useState<ProductCategory | "">("");
 
-  useProductQuery({
-    pageSize: 12,
-    keyword,
-    category: category === 'ALL' ? undefined : category,
-  });
+  const options = useMemo(
+    () => ({ keyword, category: category || undefined, pageSize: 8 }),
+    [keyword, category],
+  );
+  useProductQuery(options);
 
   return (
-    <Stack gap={1.5} className="product-page">
-      <Heading className="screenTitle">商品一覧</Heading>
-      <Cluster gap={1}>
-        <Input
-          placeholder="キーワードで検索"
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          width="16rem"
-        />
-        <Select
-          value={category}
-          onChange={(e) =>
-            setCategory(e.target.value as ProductCategory | 'ALL')
-          }
-          options={CATEGORY_OPTIONS}
-        />
-      </Cluster>
+    <Stack gap={1.5}>
+      <ScreenTitle>商品一覧</ScreenTitle>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setKeyword(keywordInput.trim());
+        }}
+      >
+        <Cluster gap={1} align="end">
+          <FormControl label="キーワード">
+            <Input
+              name="keyword"
+              value={keywordInput}
+              maxLength={50}
+              onChange={(e) => setKeywordInput(e.target.value)}
+            />
+          </FormControl>
+          <FormControl label="カテゴリ">
+            <Select
+              name="category"
+              options={categorySelect}
+              value={category}
+              onChangeValue={(value) => setCategory(value as ProductCategory | "")}
+            />
+          </FormControl>
+          <Button type="submit" variant="primary">
+            検索
+          </Button>
+        </Cluster>
+      </form>
       <ProductList />
     </Stack>
   );

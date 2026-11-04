@@ -1,32 +1,29 @@
-import { FC } from 'react';
-import { Button, Cluster, ResponseMessage, Text } from 'smarthr-ui';
-import { useProductForm } from '../../hooks/useProducts';
-import { useAI } from '../../hooks/useAI';
+import { FC } from "react";
+import { Button, ResponseMessage, Stack } from "smarthr-ui";
+import { useAI } from "../../hooks/useAI";
+import { useProductForm } from "../../hooks/useProducts";
 
+/** 入力済みの商品名・カテゴリ・状態から、Geminiで商品説明を生成してフォームへ反映する */
 export const DescriptionGenerator: FC = () => {
-  // 商品名・カテゴリ・画像はProductFormと同じグローバルstate(productFormAtom)から取得する
-  const { form } = useProductForm();
   const { generateDescription, isGenerating, generationError } = useAI();
+  const { form } = useProductForm();
 
   return (
-    <div className="description-generator">
+    <Stack gap={0.5}>
+      <Button
+        type="button"
+        loading={isGenerating}
+        disabled={form.title.trim().length === 0}
+        onClick={() => void generateDescription()}
+      >
+        AIで商品説明を生成
+      </Button>
       {generationError && (
-        <ResponseMessage status="error">生成エラー</ResponseMessage>
+        <ResponseMessage status="error" role="alert">
+          {generationError}
+        </ResponseMessage>
       )}
-      <Cluster gap={1} align="center">
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={generateDescription}
-          disabled={isGenerating || form.title.trim().length === 0}
-        >
-          {isGenerating ? 'Geminiが生成中...' : 'AIで商品説明を自動生成'}
-        </Button>
-        <Text size="S" color="TEXT_GREY">
-          商品名・カテゴリ・画像をもとにGemini APIが説明文を提案します
-        </Text>
-      </Cluster>
-    </div>
+    </Stack>
   );
 };
 

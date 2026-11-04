@@ -1,35 +1,27 @@
 import { FC } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Heading, Stack, Text } from "smarthr-ui";
-import { ProductList } from "../components/product/ProductList";
+import { Button, Cluster, Stack, Text } from "smarthr-ui";
 import { useProductQuery } from "../hooks/useProducts";
-import { useAuth } from "../hooks/useAuth";
+import { ProductList } from "../components/product/ProductList";
+import { ScreenTitle } from "../components/common/ScreenTitle";
+
+const HOME_OPTIONS = { pageSize: 8 };
 
 export const HomePage: FC = () => {
   const navigate = useNavigate();
-  const { currentUser } = useAuth();
-
-  // 取得条件をグローバルなフィルタに反映し、新着商品を取得する
-  useProductQuery({ pageSize: 8 });
+  useProductQuery(HOME_OPTIONS);
 
   return (
-    <Stack gap={2} className="home-page">
-      <Stack gap={0.5} className="home-page__hero">
-        <Heading className="screenTitle">次世代フリマアプリへようこそ</Heading>
-        <Text>AIがあなたの出品と買い物をサポートします。</Text>
-        {!currentUser && (
-          <Stack align="center">
-            <Button
-              variant="primary"
-              onClick={() => navigate("/signup")}
-              style={{ width: "60%" }}
-            >
-              今すぐはじめる
-            </Button>
-          </Stack>
-        )}
-      </Stack>
-      <Heading type="blockTitle">新着商品</Heading>
+    <Stack gap={2}>
+      <ScreenTitle>次世代フリマへようこそ</ScreenTitle>
+      <Text>不要なものを出品して、欲しいものを見つけよう。AIが出品をサポートします。</Text>
+      <Cluster gap={1}>
+        <Button variant="primary" onClick={() => navigate("/products")}>
+          商品を探す
+        </Button>
+        <Button onClick={() => navigate("/sell")}>出品する</Button>
+      </Cluster>
+      <h2 className="section-title">新着商品</h2>
       <ProductList />
     </Stack>
   );

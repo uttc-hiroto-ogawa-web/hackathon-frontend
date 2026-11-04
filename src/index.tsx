@@ -1,34 +1,32 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { IntlProvider } from "react-intl";
 import { BrowserRouter } from "react-router-dom";
 import { Provider as JotaiProvider } from "jotai";
+import { IntlProvider } from "react-intl";
 import { createTheme, ThemeProvider } from "smarthr-ui";
+import "smarthr-ui/smarthr-ui.css";
+import "./index.css";
 import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
-import "smarthr-ui/smarthr-ui.css";
+import reportWebVitals from "./reportWebVitals";
 
-import "./App.css";
+const theme = createTheme();
 
-const rootElement = document.getElementById("root");
-
-if (!rootElement) {
-  throw new Error("Root element not found. Please check public/index.html");
-}
-
-ReactDOM.createRoot(rootElement).render(
+const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
+root.render(
   <React.StrictMode>
-    <IntlProvider locale="ja" messages={{}}>
-      {/* Jotaiのstoreをアプリ全体のグローバルstateとして提供する */}
-      <JotaiProvider>
-        <ThemeProvider theme={createTheme()}>
+    <IntlProvider locale="ja" defaultLocale="ja">
+      <ThemeProvider theme={theme}>
+        <JotaiProvider>
           <BrowserRouter>
             <AuthProvider>
               <App />
             </AuthProvider>
           </BrowserRouter>
-        </ThemeProvider>
-      </JotaiProvider>
+        </JotaiProvider>
+      </ThemeProvider>
     </IntlProvider>
   </React.StrictMode>,
 );
+
+reportWebVitals();

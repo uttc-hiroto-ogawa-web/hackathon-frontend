@@ -1,81 +1,79 @@
-import { apiClient, authHeader } from './client';
-import type { ProductFilter } from '../store/productAtoms';
+import { apiClient } from "./client";
+import type { ProductFilter } from "../store/productAtoms";
 import type {
   CreateProductPayload,
   Product,
   ProductListResponse,
-} from '../types/product';
+} from "../types/product";
 
 export const fetchProducts = async (
   filter: ProductFilter,
-  token?: string,
 ): Promise<ProductListResponse> => {
-  const { data } = await apiClient.get<ProductListResponse>('/api/products', {
+  const { data } = await apiClient.get<ProductListResponse>("/api/products", {
     params: {
       keyword: filter.keyword || undefined,
       category: filter.category,
-      sellerId: filter.sellerId,
-      likedOnly: filter.likedOnly || undefined,
       page: filter.page,
-      pageSize: filter.pageSize,
+      limit: filter.pageSize,
     },
-    headers: authHeader(token),
   });
   return data;
 };
 
-export const fetchProductById = async (
-  productId: string,
-  token?: string,
-): Promise<Product> => {
-  const { data } = await apiClient.get<Product>(`/api/products/${productId}`, {
-    headers: authHeader(token),
+export const fetchProductById = async (productId: number): Promise<Product> => {
+  const { data } = await apiClient.get<Product>(`/api/products/${productId}`);
+  return data;
+};
+
+/** 自分が出品した商品(売却済み・要確認を含む) */
+export const fetchMyProducts = async (): Promise<ProductListResponse> => {
+  const { data } = await apiClient.get<ProductListResponse>("/api/me/products", {
+    params: { limit: 50 },
   });
   return data;
 };
 
-export const fetchProductLikes = async (token: string): Promise<string[]> => {
-  const { data } = await apiClient.get<string[]>('/api/products/likes', {
-    headers: authHeader(token),
-  });
+/** 自分がいいねした商品 */
+export const fetchMyLikedProducts = async (): Promise<ProductListResponse> => {
+  const { data } = await apiClient.get<ProductListResponse>(
+    "/api/me/liked-products",
+    { params: { limit: 50 } },
+  );
   return data;
 };
 
+/** いいね済みの商品ID一覧(ハート表示用) */
+export const fetchLikedProductIds = async (): Promise<number[]> => {
+  const { data } = await apiClient.get<{ product_ids: number[] }>("/api/likes/me");
+  return data.product_ids;
+};
+
+/** 出品。バックエンドは multipart/form-data を受け取る(画像は任意) */
 export const createProduct = async (
   payload: CreateProductPayload,
-  token: string,
 ): Promise<Product> => {
   const formData = new FormData();
-  formData.append('title', payload.title);
-  formData.append('price', String(payload.price));
-  formData.append('category', payload.category);
-  formData.append('condition', payload.condition);
-  formData.append('description', payload.description);
+  formData.append("title", payload.title);
+  formData.append("price", String(payload.price));
+  formData.append("category", payload.category);
+  formData.append("condition", payload.condition);
+  formData.append("description", payload.description);
   if (payload.image) {
-    formData.append('image', payload.image);
+    formData.append("image", payload.image);
   }
 
-  const { data } = await apiClient.post<Product>('/api/products', formData, {
-    headers: {
-      ...authHeader(token),
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+  // Content-Type は指定しない(axiosがboundary付きで自動設定する。手書きするとboundaryが欠けて失敗する)
+  const { data } = await apiClient.post<Product>("/api/products", formData);
   return data;
 };
 
-export const toggleProductLike = async (
-  productId: string,
+export const setProductLike = async (
+  productId: number,
   liked: boolean,
-  token: string,
 ): Promise<void> => {
   if (liked) {
-    await apiClient.post(`/api/products/${productId}/likes`, null, {
-      headers: authHeader(token),
-    });
+    await apiClient.post(`/api/products/${productId}/like`);
   } else {
-    await apiClient.delete(`/api/products/${productId}/likes`, {
-      headers: authHeader(token),
-    });
+    await apiClient.delete(`/api/products/${productId}/like`);
   }
 };

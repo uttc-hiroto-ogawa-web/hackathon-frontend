@@ -1,38 +1,42 @@
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   browseLoadingAtom,
   browseProductIdsAtom,
-  browseTotalPagesAtom,
-  createdProductAtom,
+  browseTotalCountAtom,
   defaultProductFilter,
   initialProductFormState,
   likedProductIdsAtom,
-  myLikedLoadingAtom,
   myLikedProductIdsAtom,
-  myListedLoadingAtom,
   myListedProductIdsAtom,
+  myPageLoadingAtom,
+  myPurchasesAtom,
   productEntitiesAtom,
   productFilterAtom,
   productFormAtom,
   productFormErrorAtom,
   productSubmittingAtom,
   type ProductFilter,
-} from '../store/productAtoms';
+} from "../store/productAtoms";
 import {
   createProduct as createProductApi,
+  fetchLikedProductIds,
+  fetchMyLikedProducts,
+  fetchMyProducts,
   fetchProductById,
-  fetchProductLikes,
   fetchProducts,
-  toggleProductLike as toggleProductLikeApi,
-} from '../api/productApi';
-import { useAuth } from './useAuth';
-import type { Product } from '../types/product';
+  setProductLike,
+} from "../api/productApi";
+import { fetchMyPurchases } from "../api/purchaseApi";
+import { getApiErrorMessage } from "../api/client";
+import { useAuth } from "./useAuth";
+import { isValidPrice } from "../utils/validation";
+import type { Product } from "../types/product";
 
 const mergeEntities = (
-  prev: Record<string, Product>,
+  prev: Record<number, Product>,
   items: Product[],
-): Record<string, Product> => {
+): Record<number, Product> => {
   const next = { ...prev };
   items.forEach((item) => {
     next[item.id] = item;
@@ -40,75 +44,85 @@ const mergeEntities = (
   return next;
 };
 
-type ProductQueryOptions = Partial<Omit<ProductFilter, 'page'>>;
+type ProductQueryOptions = Partial<Omit<ProductFilter, "page">>;
 
 /**
- * 一覧の取得条件（キーワード・カテゴリ・出品者IDなど）をグローバルなフィルタに反映し、
- * バックエンド（Cloud Run上のGo API）から商品一覧を取得する。
+ * 一覧の取得条件(キーワード・カテゴリなど)をグローバルなフィルタに反映し、
+ * バックエンド(Cloud Run上のGo API)から商品一覧を取得する。
  * ページコンポーネントで1回だけ呼び出すことを想定している。
  */
 export const useProductQuery = (options: ProductQueryOptions = {}) => {
-  const { firebaseUser } = useAuth();
   const [filter, setFilter] = useAtom(productFilterAtom);
   const setEntities = useSetAtom(productEntitiesAtom);
   const setBrowseIds = useSetAtom(browseProductIdsAtom);
-  const setTotalPages = useSetAtom(browseTotalPagesAtom);
+  const setTotalCount = useSetAtom(browseTotalCountAtom);
   const [isLoading, setIsLoading] = useAtom(browseLoadingAtom);
-  const setLikedProductIds = useSetAtom(likedProductIdsAtom);
+  const requestSeq = useRef(0);
 
   useEffect(() => {
     setFilter({ ...defaultProductFilter, ...options, page: 1 });
     // options の各値が変化したときのみフィルタを更新する
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    options.keyword,
-    options.category,
-    options.sellerId,
-    options.likedOnly,
-    options.pageSize,
-  ]);
+  }, [options.keyword, options.category, options.pageSize]);
 
   const loadProducts = useCallback(async () => {
+    // 連続入力(キーワード検索など)で古い応答が新しい結果を上書きしないよう、最新のリクエストだけ反映する
+    const seq = ++requestSeq.current;
     setIsLoading(true);
     try {
-      const token = firebaseUser ? await firebaseUser.getIdToken() : undefined;
-      const result = await fetchProducts(filter, token);
+      const result = await fetchProducts(filter);
+      if (seq !== requestSeq.current) return;
       setEntities((prev) => mergeEntities(prev, result.items));
       setBrowseIds(result.items.map((item) => item.id));
-      setTotalPages(result.totalPages);
-      if (token) {
-        const likedIds = await fetchProductLikes(token);
-        setLikedProductIds(new Set(likedIds));
-      }
+      setTotalCount(result.total);
     } catch (error) {
-      console.error('商品の取得に失敗しました', error);
+      if (seq !== requestSeq.current) return;
+      console.error("商品の取得に失敗しました", error);
+      setBrowseIds([]);
+      setTotalCount(0);
     } finally {
-      setIsLoading(false);
+      if (seq === requestSeq.current) {
+        setIsLoading(false);
+      }
     }
-  }, [
-    filter,
-    firebaseUser,
-    setBrowseIds,
-    setEntities,
-    setIsLoading,
-    setLikedProductIds,
-    setTotalPages,
-  ]);
+  }, [filter, setBrowseIds, setEntities, setIsLoading, setTotalCount]);
 
   useEffect(() => {
-    loadProducts();
+    void loadProducts();
   }, [loadProducts]);
 
   return { isLoading, refetch: loadProducts };
 };
 
-/** ブラウズ中の商品一覧・いいね状態を参照/操作する（一覧・カードから直接利用） */
+/** ログイン状態に合わせて「いいね済み商品ID」を同期する。App で1回だけ呼ぶ */
+export const useLikeSync = () => {
+  const { currentUser } = useAuth();
+  const setLikedProductIds = useSetAtom(likedProductIdsAtom);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setLikedProductIds(new Set());
+      return;
+    }
+    let isMounted = true;
+    fetchLikedProductIds()
+      .then((ids) => {
+        if (isMounted) setLikedProductIds(new Set(ids));
+      })
+      .catch((error) => console.error("いいね一覧の取得に失敗しました", error));
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUser, setLikedProductIds]);
+};
+
+/** ブラウズ中の商品一覧・いいね状態を参照/操作する(一覧・カードから直接利用) */
 export const useProducts = () => {
-  const { firebaseUser } = useAuth();
-  const entities = useAtomValue(productEntitiesAtom);
+  const { currentUser } = useAuth();
+  const [entities, setEntities] = useAtom(productEntitiesAtom);
   const browseIds = useAtomValue(browseProductIdsAtom);
   const isLoading = useAtomValue(browseLoadingAtom);
-  const totalPages = useAtomValue(browseTotalPagesAtom);
+  const totalCount = useAtomValue(browseTotalCountAtom);
   const [filter, setFilter] = useAtom(productFilterAtom);
   const [likedProductIds, setLikedProductIds] = useAtom(likedProductIdsAtom);
 
@@ -120,52 +134,56 @@ export const useProducts = () => {
     [browseIds, entities],
   );
 
+  const totalPages = Math.max(1, Math.ceil(totalCount / filter.pageSize));
+
   const setPage = useCallback(
     (page: number) => setFilter((prev) => ({ ...prev, page })),
     [setFilter],
   );
 
   const getProductById = useCallback(
-    (productId: string): Product | undefined => entities[productId],
+    (productId: number): Product | undefined => entities[productId],
     [entities],
   );
 
   const toggleLike = useCallback(
-    async (productId: string) => {
-      if (!firebaseUser) {
+    async (productId: number) => {
+      if (!currentUser) {
         return;
       }
-      const token = await firebaseUser.getIdToken();
-      const isCurrentlyLiked = likedProductIds.has(productId);
+      const wasLiked = likedProductIds.has(productId);
+      const delta = wasLiked ? -1 : 1;
 
-      // 楽観的更新: サーバー応答を待たずに先にUIへ反映する
-      setLikedProductIds((prev) => {
-        const next = new Set(prev);
-        if (isCurrentlyLiked) {
-          next.delete(productId);
-        } else {
-          next.add(productId);
-        }
-        return next;
-      });
-
-      try {
-        await toggleProductLikeApi(productId, !isCurrentlyLiked, token);
-      } catch (error) {
-        console.error('いいねの更新に失敗しました', error);
-        // 失敗時はロールバック
+      const apply = (liked: boolean, countDelta: number) => {
         setLikedProductIds((prev) => {
           const next = new Set(prev);
-          if (isCurrentlyLiked) {
-            next.add(productId);
-          } else {
-            next.delete(productId);
-          }
+          if (liked) next.add(productId);
+          else next.delete(productId);
           return next;
         });
+        setEntities((prev) => {
+          const target = prev[productId];
+          if (!target) return prev;
+          return {
+            ...prev,
+            [productId]: {
+              ...target,
+              like_count: Math.max(0, target.like_count + countDelta),
+            },
+          };
+        });
+      };
+
+      // 楽観的更新: サーバー応答を待たずに先にUIへ反映する
+      apply(!wasLiked, delta);
+      try {
+        await setProductLike(productId, !wasLiked);
+      } catch (error) {
+        console.error("いいねの更新に失敗しました", error);
+        apply(wasLiked, -delta); // 失敗時はロールバック
       }
     },
-    [firebaseUser, likedProductIds, setLikedProductIds],
+    [currentUser, likedProductIds, setEntities, setLikedProductIds],
   );
 
   return {
@@ -180,133 +198,109 @@ export const useProducts = () => {
   };
 };
 
-/** URLのproductIdに対応する商品を取得する（キャッシュに無ければ個別に取得する） */
-export const useProductDetail = (productId: string | undefined) => {
-  const { firebaseUser } = useAuth();
+/** URLのproductIdに対応する商品を取得する(キャッシュがあれば即表示しつつ、最新も取得する) */
+export const useProductDetail = (productId: number | undefined) => {
   const [entities, setEntities] = useAtom(productEntitiesAtom);
   const [isLoading, setIsLoading] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    if (!productId || entities[productId]) {
+    if (!productId) {
       return;
     }
     let isMounted = true;
-    (async () => {
-      setIsLoading(true);
-      try {
-        const token = firebaseUser ? await firebaseUser.getIdToken() : undefined;
-        const product = await fetchProductById(productId, token);
+    setNotFound(false);
+    setIsLoading(true);
+    fetchProductById(productId)
+      .then((product) => {
         if (isMounted) {
           setEntities((prev) => ({ ...prev, [product.id]: product }));
         }
-      } catch (error) {
-        console.error('商品情報の取得に失敗しました', error);
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    })();
+      })
+      .catch((error) => {
+        console.error("商品情報の取得に失敗しました", error);
+        if (isMounted) setNotFound(true);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
     return () => {
       isMounted = false;
     };
-  }, [productId, entities, firebaseUser, setEntities]);
+  }, [productId, setEntities]);
 
   return {
     product: productId ? entities[productId] : undefined,
     isLoading,
+    notFound,
   };
 };
 
-/** マイページ用: 自分が出品した商品といいねした商品を取得する */
+/** マイページ用: 出品した商品・いいねした商品・購入した商品を取得する */
 export const useMyProducts = () => {
-  const { firebaseUser, currentUser } = useAuth();
-  const entities = useAtomValue(productEntitiesAtom);
-  const setEntities = useSetAtom(productEntitiesAtom);
+  const { currentUser } = useAuth();
+  const [entities, setEntities] = useAtom(productEntitiesAtom);
   const [listedIds, setListedIds] = useAtom(myListedProductIdsAtom);
-  const [isListedLoading, setIsListedLoading] = useAtom(myListedLoadingAtom);
   const [likedIds, setLikedIds] = useAtom(myLikedProductIdsAtom);
-  const [isLikedLoading, setIsLikedLoading] = useAtom(myLikedLoadingAtom);
+  const [purchases, setPurchases] = useAtom(myPurchasesAtom);
+  const [isLoading, setIsLoading] = useAtom(myPageLoadingAtom);
 
   useEffect(() => {
-    if (!firebaseUser || !currentUser) {
+    if (!currentUser) {
       return;
     }
     let isMounted = true;
-    (async () => {
-      setIsListedLoading(true);
-      try {
-        const token = await firebaseUser.getIdToken();
-        const result = await fetchProducts(
-          { ...defaultProductFilter, sellerId: currentUser.id, pageSize: 50 },
-          token,
-        );
-        if (isMounted) {
-          setEntities((prev) => mergeEntities(prev, result.items));
-          setListedIds(result.items.map((item) => item.id));
+    setIsLoading(true);
+    Promise.allSettled([
+      fetchMyProducts(),
+      fetchMyLikedProducts(),
+      fetchMyPurchases(),
+    ])
+      .then(([listed, liked, bought]) => {
+        if (!isMounted) return;
+        const fetched: Product[] = [];
+        if (listed.status === "fulfilled") {
+          fetched.push(...listed.value.items);
+          setListedIds(listed.value.items.map((p) => p.id));
         }
-      } catch (error) {
-        console.error('出品した商品の取得に失敗しました', error);
-      } finally {
-        if (isMounted) {
-          setIsListedLoading(false);
+        if (liked.status === "fulfilled") {
+          fetched.push(...liked.value.items);
+          setLikedIds(liked.value.items.map((p) => p.id));
         }
-      }
-    })();
+        if (bought.status === "fulfilled") {
+          setPurchases(bought.value.items);
+          fetched.push(
+            ...bought.value.items
+              .map((purchase) => purchase.product)
+              .filter((p): p is Product => Boolean(p)),
+          );
+        }
+        setEntities((prev) => mergeEntities(prev, fetched));
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
     return () => {
       isMounted = false;
     };
-  }, [firebaseUser, currentUser, setEntities, setIsListedLoading, setListedIds]);
+  }, [currentUser, setEntities, setIsLoading, setLikedIds, setListedIds, setPurchases]);
 
-  useEffect(() => {
-    if (!firebaseUser) {
-      return;
-    }
-    let isMounted = true;
-    (async () => {
-      setIsLikedLoading(true);
-      try {
-        const token = await firebaseUser.getIdToken();
-        const result = await fetchProducts(
-          { ...defaultProductFilter, likedOnly: true, pageSize: 50 },
-          token,
-        );
-        if (isMounted) {
-          setEntities((prev) => mergeEntities(prev, result.items));
-          setLikedIds(result.items.map((item) => item.id));
-        }
-      } catch (error) {
-        console.error('いいねした商品の取得に失敗しました', error);
-      } finally {
-        if (isMounted) {
-          setIsLikedLoading(false);
-        }
-      }
-    })();
-    return () => {
-      isMounted = false;
-    };
-  }, [firebaseUser, setEntities, setIsLikedLoading, setLikedIds]);
+  const pick = (ids: number[]) =>
+    ids.map((id) => entities[id]).filter((p): p is Product => Boolean(p));
 
   return {
-    listedProducts: listedIds
-      .map((id) => entities[id])
-      .filter((product): product is Product => Boolean(product)),
-    isListedLoading,
-    likedProducts: likedIds
-      .map((id) => entities[id])
-      .filter((product): product is Product => Boolean(product)),
-    isLikedLoading,
+    isLoading,
+    listedProducts: pick(listedIds),
+    likedProducts: pick(likedIds),
+    purchasedProducts: pick(purchases.map((purchase) => purchase.product_id)),
   };
 };
 
 /** 出品フォームの入力内容(グローバルstate)を扱うフック */
 export const useProductForm = () => {
-  const { firebaseUser } = useAuth();
   const [form, setForm] = useAtom(productFormAtom);
   const [isSubmitting, setIsSubmitting] = useAtom(productSubmittingAtom);
   const [formError, setFormError] = useAtom(productFormErrorAtom);
-  const [createdProduct, setCreatedProduct] = useAtom(createdProductAtom);
   const setEntities = useSetAtom(productEntitiesAtom);
 
   const updateForm = useCallback(
@@ -316,65 +310,85 @@ export const useProductForm = () => {
 
   const setImage = useCallback(
     (file: File | null) => {
-      setForm((prev) => ({
-        ...prev,
-        image: file,
-        imagePreview: file ? URL.createObjectURL(file) : null,
-      }));
+      setForm((prev) => {
+        if (prev.imagePreview) {
+          URL.revokeObjectURL(prev.imagePreview);
+        }
+        return {
+          ...prev,
+          image: file,
+          imagePreview: file ? URL.createObjectURL(file) : null,
+        };
+      });
     },
     [setForm],
   );
 
   const resetForm = useCallback(() => {
-    setForm(initialProductFormState);
-    setCreatedProduct(null);
-  }, [setForm, setCreatedProduct]);
+    setForm((prev) => {
+      if (prev.imagePreview) {
+        URL.revokeObjectURL(prev.imagePreview);
+      }
+      return initialProductFormState;
+    });
+    setFormError(null);
+  }, [setForm, setFormError]);
 
-  const submitProductForm = useCallback(async () => {
+  /** 出品する。成功したら作成された商品を返し、失敗したら null(エラーは formError に入る) */
+  const submitProductForm = useCallback(async (): Promise<Product | null> => {
     setFormError(null);
     const price = Number(form.price);
 
     if (form.title.trim().length === 0) {
-      setFormError('商品名を入力してください。');
-      return;
+      setFormError("商品名を入力してください。");
+      return null;
     }
-    if (!Number.isFinite(price) || price <= 0) {
-      setFormError('価格は1円以上の数値で入力してください。');
-      return;
+    if (form.title.trim().length > 100) {
+      setFormError("商品名は100文字以内で入力してください。");
+      return null;
+    }
+    if (!form.price.trim() || !isValidPrice(price)) {
+      setFormError("価格は1〜10,000,000の整数で入力してください。");
+      return null;
     }
     if (form.description.trim().length === 0) {
-      setFormError('商品説明を入力してください。');
-      return;
+      setFormError("商品説明を入力してください。");
+      return null;
     }
-    if (!firebaseUser) {
-      setFormError('ログインが必要です。');
-      return;
+    if (form.description.trim().length > 2000) {
+      setFormError("商品説明は2000文字以内で入力してください。");
+      return null;
+    }
+    if (form.image && form.image.size > 5 * 1024 * 1024) {
+      setFormError("画像は5MB以下にしてください。");
+      return null;
     }
 
     setIsSubmitting(true);
     try {
-      const token = await firebaseUser.getIdToken();
-      const created = await createProductApi(
-        {
-          title: form.title,
-          price,
-          category: form.category,
-          condition: form.condition,
-          description: form.description,
-          image: form.image,
-        },
-        token,
-      );
+      const created = await createProductApi({
+        title: form.title.trim(),
+        price,
+        category: form.category,
+        condition: form.condition,
+        description: form.description.trim(),
+        image: form.image,
+      });
       setEntities((prev) => ({ ...prev, [created.id]: created }));
-      setCreatedProduct(created);
-      setForm(initialProductFormState);
+      return created;
     } catch (error) {
-      console.error(error);
-      setFormError('商品の出品に失敗しました。時間をおいて再度お試しください。');
+      console.error("出品に失敗しました", error);
+      setFormError(
+        getApiErrorMessage(
+          error,
+          "商品の出品に失敗しました。時間をおいて再度お試しください。",
+        ),
+      );
+      return null;
     } finally {
       setIsSubmitting(false);
     }
-  }, [form, firebaseUser, setCreatedProduct, setEntities, setForm, setFormError, setIsSubmitting]);
+  }, [form, setEntities, setFormError, setIsSubmitting]);
 
   return {
     form,
@@ -384,7 +398,6 @@ export const useProductForm = () => {
     submitProductForm,
     isSubmitting,
     formError,
-    createdProduct,
   };
 };
 

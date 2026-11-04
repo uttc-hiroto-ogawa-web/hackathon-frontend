@@ -1,53 +1,65 @@
-import { useAtom } from 'jotai';
-import { useCallback } from 'react';
+import { useAtom, useSetAtom } from "jotai";
+import { useCallback } from "react";
 import {
-  purchaseCompletedAtom,
   purchaseErrorAtom,
   purchaseShippingAddressAtom,
   purchaseSubmittingAtom,
-} from '../store/purchaseAtoms';
-import { createPurchase as createPurchaseApi } from '../api/purchaseApi';
-import { useAuth } from './useAuth';
+} from "../store/purchaseAtoms";
+import { productEntitiesAtom } from "../store/productAtoms";
+import { createPurchase as createPurchaseApi } from "../api/purchaseApi";
+import { getApiErrorMessage, getApiErrorStatus } from "../api/client";
+import { validateAddressField } from "../utils/validation";
 
 export const usePurchase = () => {
-  const { firebaseUser } = useAuth();
   const [shippingAddress, setShippingAddress] = useAtom(purchaseShippingAddressAtom);
   const [isSubmitting, setIsSubmitting] = useAtom(purchaseSubmittingAtom);
   const [errorMessage, setErrorMessage] = useAtom(purchaseErrorAtom);
-  const [isCompleted, setIsCompleted] = useAtom(purchaseCompletedAtom);
+  const setEntities = useSetAtom(productEntitiesAtom);
 
   const resetPurchaseState = useCallback(() => {
-    setShippingAddress('');
+    setShippingAddress("");
     setErrorMessage(null);
-    setIsCompleted(false);
-  }, [setShippingAddress, setErrorMessage, setIsCompleted]);
+  }, [setShippingAddress, setErrorMessage]);
 
+  /** 購入を確定する。成功なら true */
   const submitPurchase = useCallback(
-    async (productId: string) => {
+    async (productId: number): Promise<boolean> => {
       setErrorMessage(null);
 
-      if (shippingAddress.trim().length === 0) {
-        setErrorMessage('配送先住所を入力してください。');
-        return;
-      }
-      if (!firebaseUser) {
-        setErrorMessage('ログインが必要です。');
-        return;
+      const addressError = validateAddressField(shippingAddress.trim());
+      if (addressError) {
+        setErrorMessage(`配送先住所: ${addressError}`);
+        return false;
       }
 
       setIsSubmitting(true);
       try {
-        const token = await firebaseUser.getIdToken();
-        await createPurchaseApi({ productId, shippingAddress }, token);
-        setIsCompleted(true);
+        await createPurchaseApi(productId, shippingAddress.trim());
+        // 一覧・詳細のキャッシュ上でも売却済みにして、購入ボタンが残らないようにする
+        setEntities((prev) =>
+          prev[productId]
+            ? { ...prev, [productId]: { ...prev[productId], status: "sold" } }
+            : prev,
+        );
+        return true;
       } catch (error) {
-        console.error(error);
-        setErrorMessage('購入処理に失敗しました。時間をおいて再度お試しください。');
+        console.error("購入に失敗しました", error);
+        if (getApiErrorStatus(error) === 409) {
+          setErrorMessage("この商品はすでに購入されています。");
+        } else {
+          setErrorMessage(
+            getApiErrorMessage(
+              error,
+              "購入処理に失敗しました。時間をおいて再度お試しください。",
+            ),
+          );
+        }
+        return false;
       } finally {
         setIsSubmitting(false);
       }
     },
-    [shippingAddress, firebaseUser, setErrorMessage, setIsCompleted, setIsSubmitting],
+    [shippingAddress, setEntities, setErrorMessage, setIsSubmitting],
   );
 
   return {
@@ -55,7 +67,6 @@ export const usePurchase = () => {
     setShippingAddress,
     isSubmitting,
     errorMessage,
-    isCompleted,
     submitPurchase,
     resetPurchaseState,
   };

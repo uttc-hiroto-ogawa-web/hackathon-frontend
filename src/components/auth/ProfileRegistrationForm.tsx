@@ -1,0 +1,113 @@
+import { FC, FormEvent, useState } from "react";
+import {
+  Button,
+  Fieldset,
+  FormControl,
+  Input,
+  ResponseMessage,
+  Stack,
+  Text,
+} from "smarthr-ui";
+import { useAuth } from "../../hooks/useAuth";
+import {
+  getApiErrorCode,
+  getApiErrorField,
+  getApiErrorMessage,
+} from "../../api/client";
+import {
+  emptyProfileValues,
+  isValidName,
+  validateProfile,
+  type ProfileFormErrors,
+  type ProfileFormValues,
+} from "../../utils/validation";
+import { ProfileFields } from "./ProfileFields";
+
+/**
+ * Google/Appleで初めてサインインした(アプリDBに未登録の)ユーザー向けの新規登録フォーム。
+ * メールアドレスはログイン元アカウントのものが使われる。
+ */
+export const ProfileRegistrationForm: FC = () => {
+  const { firebaseUser, registerProfile, logout } = useAuth();
+  const [profile, setProfile] = useState<ProfileFormValues>(() => ({
+    ...emptyProfileValues,
+    // ログイン元の表示名が入力規則を満たす場合だけ初期値にする
+    name: isValidName(firebaseUser?.displayName ?? "")
+      ? (firebaseUser?.displayName ?? "")
+      : "",
+  }));
+  const [errors, setErrors] = useState<ProfileFormErrors>({});
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleChange = (field: keyof ProfileFormValues, value: string) =>
+    setProfile((prev) => ({ ...prev, [field]: value }));
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage(null);
+
+    const nextErrors = validateProfile(profile);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await registerProfile({
+        username: profile.username.trim(),
+        name: profile.name.trim(),
+        furigana: profile.furigana.trim(),
+        age: Number(profile.age),
+        address: profile.address.trim(),
+      });
+      // 登録完了。SignUpPage が currentUser を検知してトップへ遷移する
+    } catch (error) {
+      console.error(error);
+      const field = getApiErrorField(error);
+      if (getApiErrorCode(error) === "VALIDATION_ERROR" && field) {
+        setErrors({ [field]: getApiErrorMessage(error, "入力内容を確認してください。") });
+      }
+      setErrorMessage(
+        getApiErrorMessage(error, "登録に失敗しました。時間をおいて再度お試しください。"),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <Stack gap={1.5}>
+        <Text>
+          はじめてのログインです。ご利用にはプロフィールの登録が必要です。
+        </Text>
+        {errorMessage && (
+          <ResponseMessage status="error" role="alert">
+            {errorMessage}
+          </ResponseMessage>
+        )}
+        <Fieldset legend="プロフィール登録" innerMargin={1}>
+          <FormControl label="メールアドレス(ログイン元アカウント)">
+            <Input
+              name="email"
+              width="100%"
+              value={firebaseUser?.email ?? "(取得できませんでした)"}
+              readOnly
+            />
+          </FormControl>
+          <ProfileFields values={profile} errors={errors} onChange={handleChange} />
+        </Fieldset>
+        <Button type="submit" variant="primary" wide loading={isSubmitting}>
+          登録する
+        </Button>
+        <Button type="button" variant="text" wide onClick={() => void logout()}>
+          別のアカウントでやり直す(ログアウト)
+        </Button>
+      </Stack>
+    </form>
+  );
+};
+
+export default ProfileRegistrationForm;

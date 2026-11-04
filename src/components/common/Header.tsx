@@ -1,10 +1,10 @@
 import { FC } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button, Cluster, PageHeading } from "smarthr-ui";
+import { Button, Cluster } from "smarthr-ui";
 import { useAuth } from "../../hooks/useAuth";
 
 export const Header: FC = () => {
-  const { currentUser, logout } = useAuth();
+  const { currentUser, firebaseUser, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -14,15 +14,13 @@ export const Header: FC = () => {
 
   return (
     <header className="app-header">
-      <Cluster
-        justify="space-between"
-        align="center"
-        className="app-header__inner"
-      >
+      <Cluster justify="space-between" align="center" className="app-header__inner">
         <Link to="/" className="app-header__logo">
-          <PageHeading autoPageTitle={false}>
-            <img src="./logo256.png" alt="次世代フリマ" width={96} />
-          </PageHeading>
+          <img
+            src={`${process.env.PUBLIC_URL}/logo256.png`}
+            alt="次世代フリマ"
+            width={96}
+          />
         </Link>
         <Cluster gap={1} align="center">
           <Button variant="text" onClick={() => navigate("/products")}>
@@ -43,6 +41,11 @@ export const Header: FC = () => {
                 ログアウト
               </Button>
             </>
+          ) : firebaseUser ? (
+            // Firebaseにはサインイン済みだが、新規登録が未完了の状態
+            <Button variant="secondary" onClick={handleLogout}>
+              ログアウト
+            </Button>
           ) : (
             <>
               <Button variant="text" onClick={() => navigate("/login")}>

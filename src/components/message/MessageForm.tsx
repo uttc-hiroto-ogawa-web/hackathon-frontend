@@ -1,41 +1,48 @@
-import { FC, SubmitEvent, useState } from 'react';
-import { Button, Cluster, Textarea } from 'smarthr-ui';
-import { useMessages } from '../../hooks/useMessages';
+import { FC, FormEvent, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Button, ResponseMessage, Stack, Textarea } from "smarthr-ui";
+import { useMessages } from "../../hooks/useMessages";
 
+const MAX_LENGTH = 1000;
+
+/** メッセージ送信フォーム。商品詳細から来た場合は ?product=ID を会話に紐づける */
 export const MessageForm: FC = () => {
-  const { sendMessage, isSending } = useMessages();
-  const [body, setBody] = useState('');
+  const { sendMessage, isSending, sendError } = useMessages();
+  const [searchParams] = useSearchParams();
+  const [content, setContent] = useState("");
 
-  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+  const productParam = Number(searchParams.get("product"));
+  const productId = Number.isInteger(productParam) && productParam > 0 ? productParam : undefined;
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmed = body.trim();
-    if (trimmed.length === 0) {
-      return;
-    }
-    await sendMessage(trimmed);
-    setBody('');
+    const text = content.trim();
+    if (text.length === 0 || text.length > MAX_LENGTH) return;
+    await sendMessage(text, productId);
+    setContent("");
   };
 
   return (
-    <form onSubmit={handleSubmit} className="message-form">
-      <Cluster gap={1} align="flex-end">
+    <form onSubmit={handleSubmit} noValidate>
+      <Stack gap={0.5}>
+        {sendError && (
+          <ResponseMessage status="error" role="alert">
+            {sendError}
+          </ResponseMessage>
+        )}
         <Textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          rows={2}
+          name="content"
           width="100%"
-          placeholder="メッセージを入力してください"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
+          rows={3}
+          maxLetters={MAX_LENGTH}
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          aria-label="メッセージ"
         />
-        <Button type="submit" variant="primary" disabled={isSending}>
+        <Button type="submit" variant="primary" loading={isSending} disabled={content.trim().length === 0}>
           送信
         </Button>
-      </Cluster>
+      </Stack>
     </form>
   );
 };
