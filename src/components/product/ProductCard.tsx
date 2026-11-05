@@ -29,7 +29,9 @@ export const ProductCard: FC<Props> = ({ product }) => {
               loading="lazy"
             />
           ) : (
-            <div className="product-card__image product-card__image--empty">No Image</div>
+            <div className="product-card__image product-card__image--empty">
+              No Image
+            </div>
           )}
           {isSold && <span className="product-card__sold">SOLD</span>}
         </div>
@@ -41,13 +43,17 @@ export const ProductCard: FC<Props> = ({ product }) => {
           <Text weight="bold">{formatPrice(product.price)}</Text>
         </Stack>
       </Link>
-      <Cluster justify="space-between" align="center" className="product-card__footer">
+      <Cluster
+        justify="space-between"
+        align="center"
+        className="product-card__footer"
+      >
         <Text size="S" color="TEXT_GREY">
           ♥ {product.like_count}
         </Text>
         {currentUser && currentUser.id !== product.seller_id && (
           <Button
-            size="s"
+            size="S"
             variant={liked ? "primary" : "secondary"}
             aria-pressed={liked}
             onClick={() => void toggleLike(product.id)}
