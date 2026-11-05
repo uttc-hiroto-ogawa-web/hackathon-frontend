@@ -5,7 +5,8 @@
       "destination": "https://uttc-c10-hiroto-ogawa-3f3f11.firebaseapp.com/__/auth/:path*"
     },
     {
-      "source": "/__/firebase/uttc-c10-hiroto-ogawa-3f3f11.firebaseapp.com/__/firebase/:path*"
+      "source": "/__/firebase/:path*",
+      "destination": "https://uttc-c10-hiroto-ogawa-3f3f11.firebaseapp.com/__/firebase/:path*"
     },
     {
       "source": "/((?!__/|static/|.*\\..*).*)",
