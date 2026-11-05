@@ -19,15 +19,6 @@ export const registerUser = async (payload: RegisterUserPayload): Promise<User> 
   return data;
 };
 
-/** メールアドレスが未登録かどうか */
-export const checkEmailAvailable = async (email: string): Promise<boolean> => {
-  const { data } = await apiClient.get<{ available: boolean }>(
-    "/api/users/check-email",
-    { params: { email } },
-  );
-  return data.available;
-};
-
 /** 操作が続いている間、無操作タイマーを延長する */
 export const sendHeartbeat = async (): Promise<void> => {
   await apiClient.post("/api/users/heartbeat");

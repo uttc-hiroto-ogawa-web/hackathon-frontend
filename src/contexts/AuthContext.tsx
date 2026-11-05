@@ -113,7 +113,12 @@ export type AuthContextValue = {
   authError: string | null;
   clearAuthError: () => void;
   login: (email: string, password: string) => Promise<void>;
-  /** Firebaseアカウントだけを作成する。続けて registerProfile を呼ぶこと */
+  /**
+   * Firebaseアカウントを作成してサインインする。続けて registerProfile を呼ぶこと。
+   * 同じメールアドレスのFirebaseアカウントが既にある場合は、入力されたパスワードでサインインを試みる
+   * (以前に登録を途中でやめた場合など、プロフィール未登録のアカウントを続きから登録できるようにするため)。
+   * パスワードが違うなら auth/email-already-in-use で失敗する。
+   */
   signUpWithEmail: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   loginWithApple: () => Promise<void>;
@@ -320,6 +325,16 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     try {
       await createUserWithEmailAndPassword(firebaseAuth, email, password);
     } catch (error) {
+      if ((error as { code?: string })?.code === "auth/email-already-in-use") {
+        try {
+          // Firebaseにアカウントがある。「アカウントがあるか」の最終判断はプロフィール登録の有無
+          // (registerProfile)で行うため、まず本人であること(パスワード一致)を確認してサインインする。
+          await signInWithEmailAndPassword(firebaseAuth, email, password);
+          return;
+        } catch {
+          // パスワードが違う場合は、元の「既に使われているメールアドレス」エラーを返す
+        }
+      }
       registeringRef.current = false;
       throw error;
     }
@@ -327,7 +342,17 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
 
   const registerProfile = useCallback(async (payload: RegisterUserPayload) => {
     registeringRef.current = true;
-    const profile = await registerUser(payload);
+    let profile: User;
+    try {
+      profile = await registerUser(payload);
+    } catch (error) {
+      if (getApiErrorCode(error) !== "USER_ALREADY_REGISTERED") {
+        throw error;
+      }
+      // プロフィールは登録済み(二重送信や、以前の登録が成功していた場合)。エラーにせず、
+      // 登録済みのプロフィールでそのままログインした状態にする。
+      profile = await loginUser();
+    }
     writeLastActive();
     setCurrentUser(profile);
     setNeedsRegistration(false);

@@ -1,11 +1,16 @@
 // 入力バリデーション。バックエンド(backend/util/validation.go)と同じ規則。
 // フロントのチェックは利便性のため。最終的な検証は必ずサーバー側で行われる。
 
-const USERNAME_RE = /^[A-Za-z0-9+\-*@]{1,10}$/;
+// ユーザー名・住所で許可する文字(バックエンド backend/util/validation.go と同じ「許可リスト方式」)。
+//   半角英数字と + - * @ / ひらがな U+3041〜U+3096 / カタカナ U+30A1〜U+30F6 と長音符 U+30FC(全角のみ。半角カナは不可) / 漢字 U+4E00〜U+9FFF と踊り字 U+3005
+// 上記以外(< > & " ' ` \ 、制御文字、ゼロ幅文字、結合文字、全角記号、絵文字など)は構造上通らない。
+// すべてBMP内なので、文字数はサーバー側(ルーン数)とも一致する。
+const JAPANESE_CHARS = "\u3041-\u3096\u30A1-\u30F6\u30FC\u3005\u4E00-\u9FFF";
+const USERNAME_RE = new RegExp(`^[A-Za-z0-9+\\-*@${JAPANESE_CHARS}]{1,10}$`);
 // メールアドレスは「.」が無いと成立しないため、要件の許可文字に「.」のみ追加している
 const EMAIL_CHARS_RE = /^[A-Za-z0-9+\-*@.]{1,20}$/;
 const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ADDRESS_RE = /^[A-Za-z0-9+\-*@]{1,50}$/;
+const ADDRESS_RE = new RegExp(`^[A-Za-z0-9+\\-*@${JAPANESE_CHARS}]{1,50}$`);
 const FURIGANA_RE = /^[ァ-ヶー]{1,50}$/;
 const PASSWORD_CHARS_RE = /^[A-Za-z0-9+\-*@]{10,30}$/;
 // eslint-disable-next-line no-control-regex
@@ -30,8 +35,20 @@ export const isValidAddress = (value: string): boolean =>
 export const isValidFurigana = (value: string): boolean =>
   FURIGANA_RE.test(value);
 
+export const AGE_MIN = 10;
+export const AGE_MAX = 150;
+
 export const isValidAge = (age: number): boolean =>
-  Number.isInteger(age) && age >= 10 && age <= 150;
+  Number.isInteger(age) && age >= AGE_MIN && age <= AGE_MAX;
+
+/** 年齢プルダウンの選択肢(先頭は未選択)。値は文字列で持つ */
+export const AGE_OPTIONS: { value: string; label: string }[] = [
+  { value: "", label: "選択してください" },
+  ...Array.from({ length: AGE_MAX - AGE_MIN + 1 }, (_, i) => {
+    const age = String(AGE_MIN + i);
+    return { value: age, label: `${age}歳` };
+  }),
+];
 
 export const isValidName = (value: string): boolean =>
   value.length >= 1 &&
@@ -58,7 +75,7 @@ export const isValidPrice = (price: number): boolean =>
 // ---- 画面から使う「エラー文言を返す」形式 ----
 
 export const MESSAGES = {
-  username: "半角英数字と + - * @ のみ、1〜10文字で入力してください。",
+  username: "半角英数字・ひらがな・カタカナ・漢字と + - * @ のみ、1〜10文字で入力してください。",
   email:
     "半角英数字と + - * @ . のみ、20文字以内のメールアドレスを入力してください。",
   emailFormat: "メールアドレスの形式が正しくありません。",
@@ -66,8 +83,8 @@ export const MESSAGES = {
     "10〜30文字、半角英数字と + - * @ のみで、英字・数字・記号のうち2種類以上を使用してください。",
   name: "50文字以内で入力してください(< > & \" ' ` \\ は使用できません)。",
   furigana: "全角カタカナで50文字以内で入力してください。",
-  age: "10〜150の整数で入力してください。",
-  address: "半角英数字と + - * @ のみ、1〜50文字で入力してください。",
+  age: "年齢を選択してください(10〜150歳)。",
+  address: "半角英数字・ひらがな・カタカナ・漢字と + - * @ のみ、1〜50文字で入力してください。",
 } as const;
 
 export type ProfileFormValues = {

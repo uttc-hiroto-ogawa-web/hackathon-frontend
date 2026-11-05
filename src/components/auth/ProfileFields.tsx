@@ -1,6 +1,7 @@
 import { FC } from "react";
-import { FormControl, Input } from "smarthr-ui";
+import { FormControl, Input, Select } from "smarthr-ui";
 import {
+  AGE_OPTIONS,
   MESSAGES,
   type ProfileFormErrors,
   type ProfileFormValues,
@@ -55,20 +56,13 @@ export const ProfileFields: FC<Props> = ({ values, errors, onChange }) => (
         onChange={(e) => onChange("furigana", e.target.value)}
       />
     </FormControl>
-    <FormControl
-      label="年齢（必須）"
-      helpMessage="10〜150の半角数字で入力してください。"
-      errorMessages={errors.age}
-    >
-      <Input
+    <FormControl label="年齢（必須）" errorMessages={errors.age}>
+      <Select
         name="age"
-        type="text"
-        inputMode="numeric"
-        width="8rem"
+        options={AGE_OPTIONS}
         value={values.age}
-        maxLength={3}
         error={Boolean(errors.age)}
-        onChange={(e) => onChange("age", e.target.value)}
+        onChangeValue={(value) => onChange("age", value)}
       />
     </FormControl>
     <FormControl

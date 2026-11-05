@@ -11,9 +11,6 @@ import {
 import { describeAuthError } from "../../contexts/AuthContext";
 import { useAuth } from "../../hooks/useAuth";
 import {
-  checkEmailAvailable,
-} from "../../api/userApi";
-import {
   getApiErrorCode,
   getApiErrorField,
   getApiErrorMessage,
@@ -63,13 +60,9 @@ export const SignUpForm: FC = () => {
 
     setIsSubmitting(true);
     try {
-      // 1) 既にDBにあるメールアドレスではないか確認
-      if (!(await checkEmailAvailable(email))) {
-        setErrors({ email: "このメールアドレスは既に登録されています。" });
-        return;
-      }
-
-      // 2) Firebaseアカウント作成 → 3) アプリDBへプロフィール登録
+      // 1) Firebaseアカウント作成(同じメールのアカウントが既にあれば、パスワード一致を確認してサインイン)
+      //    → 2) アプリDBへプロフィール登録。「既にアカウントがある」かどうかは、メールアドレスではなく
+      //    プロフィール登録の有無で判断される(登録済みなら、そのままログインした状態になる)。
       try {
         await signUpWithEmail(email, password);
       } catch (error) {
