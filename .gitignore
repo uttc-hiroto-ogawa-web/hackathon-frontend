@@ -23,3 +23,5 @@ yarn-debug.log*
 yarn-error.log*
 
 .env
+# 自動生成(scripts/generate-firebase-init.js)
+/public/__/
