@@ -107,7 +107,7 @@ export const MyPage: FC = () => {
               <ProductCard product={product} />
               {tab === "listed" && product.status !== "sold" && (
                 <Button
-                  size="s"
+                  size="S"
                   variant="secondary"
                   loading={cancellingId === product.id}
                   disabled={cancellingId !== null}
