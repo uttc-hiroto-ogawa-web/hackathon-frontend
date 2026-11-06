@@ -2,10 +2,12 @@ import { FC } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button, Cluster } from "smarthr-ui";
 import { useAuth } from "../../hooks/useAuth";
+import { useNotifications } from "../../hooks/useNotifications";
 
 export const Header: FC = () => {
   const { currentUser, firebaseUser, logout } = useAuth();
   const navigate = useNavigate();
+  const { notifications } = useNotifications();
 
   const handleLogout = async () => {
     await logout();
@@ -33,9 +35,27 @@ export const Header: FC = () => {
               </Button>
               <Button variant="text" onClick={() => navigate("/messages")}>
                 メッセージ
+                {notifications.unread_messages > 0 && (
+                  <span
+                    className="header-badge"
+                    role="status"
+                    aria-label={`未読メッセージが${notifications.unread_messages}件あります`}
+                  >
+                    {notifications.unread_messages > 99 ? "99+" : notifications.unread_messages}
+                  </span>
+                )}
               </Button>
               <Button variant="text" onClick={() => navigate("/mypage")}>
                 マイページ
+                {notifications.new_sales > 0 && (
+                  <span
+                    className="header-badge"
+                    role="status"
+                    aria-label={`新しく売れた商品が${notifications.new_sales}件あります`}
+                  >
+                    {notifications.new_sales > 99 ? "99+" : notifications.new_sales}
+                  </span>
+                )}
               </Button>
               <Button variant="secondary" onClick={handleLogout}>
                 ログアウト
