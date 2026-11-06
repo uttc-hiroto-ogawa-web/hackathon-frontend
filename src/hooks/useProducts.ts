@@ -30,7 +30,7 @@ import {
 import { fetchMyPurchases } from "../api/purchaseApi";
 import { getApiErrorMessage } from "../api/client";
 import { useAuth } from "./useAuth";
-import { isValidPrice } from "../utils/validation";
+import { charLength, isValidPrice } from "../utils/validation";
 import type { Product } from "../types/product";
 
 const mergeEntities = (
@@ -343,7 +343,7 @@ export const useProductForm = () => {
       setFormError("商品名を入力してください。");
       return null;
     }
-    if (form.title.trim().length > 100) {
+    if (charLength(form.title.trim()) > 100) {
       setFormError("商品名は100文字以内で入力してください。");
       return null;
     }
@@ -355,7 +355,7 @@ export const useProductForm = () => {
       setFormError("商品説明を入力してください。");
       return null;
     }
-    if (form.description.trim().length > 2000) {
+    if (charLength(form.description.trim()) > 2000) {
       setFormError("商品説明は2000文字以内で入力してください。");
       return null;
     }

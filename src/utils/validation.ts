@@ -8,21 +8,30 @@
 const JAPANESE_CHARS = "\u3041-\u3096\u30A1-\u30F6\u30FC\u3005\u4E00-\u9FFF";
 const USERNAME_RE = new RegExp(`^[A-Za-z0-9+\\-*@${JAPANESE_CHARS}]{1,10}$`);
 // メールアドレスは「.」が無いと成立しないため、要件の許可文字に「.」のみ追加している
-const EMAIL_CHARS_RE = /^[A-Za-z0-9+\-*@.]{1,20}$/;
+const EMAIL_CHARS_RE = /^[A-Za-z0-9+\-*@.]{1,254}$/;
+// 長さの上限はRFC 5321/5322に合わせる(全体254文字・@より前64文字)。バックエンドと同じ。
+const MAX_EMAIL_LENGTH = 254;
+const MAX_EMAIL_LOCAL_PART = 64;
 const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ADDRESS_RE = new RegExp(`^[A-Za-z0-9+\\-*@${JAPANESE_CHARS}]{1,50}$`);
-const FURIGANA_RE = /^[ァ-ヶー]{1,50}$/;
+// フリガナ: 全角カタカナと長音符。姓と名の間に空白(半角・全角)を入れられる(前後の空白は不可)
+const FURIGANA_RE = /^[ァ-ヶー 　]{1,50}$/;
 const PASSWORD_CHARS_RE = /^[A-Za-z0-9+\-*@]{10,30}$/;
-// eslint-disable-next-line no-control-regex
-const NAME_FORBIDDEN_RE = /[\u0000-\u001f\u007f<>&"'`\\]/;
+// 名前に使える文字: 印字できる文字(文字・結合記号・数字・句読点・記号。バックエンドの unicode.IsPrint と同じ範囲)と、
+// 姓名の間の半角/全角空白。ゼロ幅スペース・双方向制御文字・制御文字・私用領域などの「見えない文字」は通さない。
+// (正規表現のu/プロパティ指定をTypeScriptの対象バージョンに依存させないため、文字列から生成する)
+const NAME_ALLOWED_RE = new RegExp("^[\\p{L}\\p{M}\\p{N}\\p{P}\\p{S} \\u3000]+$", "u");
+// HTML/SQLで特別な意味を持つ記号
+const NAME_FORBIDDEN_RE = /[<>&"'`\\]/;
 
-/** メールアドレスとして最低限の形式か(1つの@とドメインの.) */
+/** メールアドレスとして最低限の形式(1つの@とドメインの.)と、RFCの長さ上限を満たすか */
 export const isValidEmail = (email: string): boolean =>
-  email.length <= 255 &&
+  email.length <= MAX_EMAIL_LENGTH &&
   email.split("@").length === 2 &&
+  email.split("@")[0].length <= MAX_EMAIL_LOCAL_PART &&
   EMAIL_FORMAT_RE.test(email);
 
-/** 形式に加え、許可文字・1〜20文字の要件を満たすか */
+/** 形式に加え、許可文字(半角英数字と + - * @ .)の要件を満たすか */
 export const isValidEmailByPolicy = (email: string): boolean =>
   isValidEmail(email) && EMAIL_CHARS_RE.test(email);
 
@@ -33,7 +42,10 @@ export const isValidAddress = (value: string): boolean =>
   ADDRESS_RE.test(value);
 
 export const isValidFurigana = (value: string): boolean =>
-  FURIGANA_RE.test(value);
+  value.trim() === value && FURIGANA_RE.test(value);
+
+/** 文字数(サロゲートペアの文字も1文字。バックエンドのルーン数と同じ数え方) */
+export const charLength = (value: string): number => Array.from(value).length;
 
 export const AGE_MIN = 10;
 export const AGE_MAX = 150;
@@ -51,9 +63,10 @@ export const AGE_OPTIONS: { value: string; label: string }[] = [
 ];
 
 export const isValidName = (value: string): boolean =>
-  value.length >= 1 &&
-  [...value].length <= 50 &&
+  charLength(value) >= 1 &&
+  charLength(value) <= 50 &&
   value.trim() === value &&
+  NAME_ALLOWED_RE.test(value) &&
   !NAME_FORBIDDEN_RE.test(value);
 
 /** 10〜30文字・許可文字のみ・英字/数字/記号のうち2種類以上 */
@@ -77,12 +90,12 @@ export const isValidPrice = (price: number): boolean =>
 export const MESSAGES = {
   username: "半角英数字・ひらがな・カタカナ・漢字と + - * @ のみ、1〜10文字で入力してください。",
   email:
-    "半角英数字と + - * @ . のみ、20文字以内のメールアドレスを入力してください。",
+    "半角英数字と + - * @ . のみ、254文字以内のメールアドレスを入力してください。",
   emailFormat: "メールアドレスの形式が正しくありません。",
   password:
     "10〜30文字、半角英数字と + - * @ のみで、英字・数字・記号のうち2種類以上を使用してください。",
-  name: "50文字以内で入力してください(< > & \" ' ` \\ は使用できません)。",
-  furigana: "全角カタカナで50文字以内で入力してください。",
+  name: "50文字以内で入力してください(< > & \" ' ` \\ と、見えない文字・制御文字は使用できません)。",
+  furigana: "全角カタカナ(姓名の間の空白可)で50文字以内で入力してください。",
   age: "年齢を選択してください(10〜150歳)。",
   address: "半角英数字・ひらがな・カタカナ・漢字と + - * @ のみ、1〜50文字で入力してください。",
 } as const;

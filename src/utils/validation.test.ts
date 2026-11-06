@@ -1,5 +1,6 @@
 import {
   AGE_OPTIONS,
+  charLength,
   isValidAddress,
   isValidAge,
   isValidEmailByPolicy,
@@ -61,7 +62,11 @@ describe("validation", () => {
   test("email policy", () => {
     expect(isValidEmailByPolicy("a@b.co")).toBe(true);
     expect(isValidEmailByPolicy("abc")).toBe(false);
-    expect(isValidEmailByPolicy("this-is-too-long-address@example.com")).toBe(false);
+    expect(isValidEmailByPolicy("taro.yamada@example.co.jp")).toBe(true); // 以前の20文字制限では通らなかった実用的なアドレス
+    expect(isValidEmailByPolicy("taro_yamada@example.com")).toBe(false); // 許可文字外(_)
+    expect(isValidEmailByPolicy(`${"a".repeat(64)}@example.com`)).toBe(true);
+    expect(isValidEmailByPolicy(`${"a".repeat(65)}@example.com`)).toBe(false); // @より前が65文字
+    expect(isValidEmailByPolicy(`a@${"b".repeat(250)}.com`)).toBe(false); // 全体が254文字超
     expect(isValidEmailByPolicy("a=b@c.jp")).toBe(false);
   });
 
@@ -99,5 +104,45 @@ describe("validation", () => {
       address: "a b",
     });
     expect(Object.keys(errors).sort()).toEqual(["address", "age", "furigana", "username"]);
+  });
+});
+
+describe("name / furigana", () => {
+  test("名前: 空白は許可し、見えない文字・制御文字・危険な記号は通さない", () => {
+    for (const ok of ["山田 太郎", "山田\u3000太郎", "Taro Yamada", "やまだ たろう"]) {
+      expect(isValidName(ok)).toBe(true);
+    }
+    for (const ng of [
+      "",
+      " 山田",
+      "山田\u200b太郎",
+      "山田\u202e太郎",
+      "山田\ufeff",
+      "山田\u00a0太郎",
+      "山田\u0000",
+      "山田\ue000",
+      "山田<b>",
+      "山田'x",
+      "山".repeat(51),
+    ]) {
+      expect(isValidName(ng)).toBe(false);
+    }
+    expect(isValidName("山".repeat(50))).toBe(true);
+  });
+
+  test("フリガナ: 姓名の間の空白は許可、前後の空白とひらがなは不可", () => {
+    expect(isValidFurigana("ヤマダタロウ")).toBe(true);
+    expect(isValidFurigana("ヤマダ タロウ")).toBe(true);
+    expect(isValidFurigana("ヤマダ\u3000タロウ")).toBe(true);
+    expect(isValidFurigana(" ヤマダ")).toBe(false);
+    expect(isValidFurigana("ヤマダ ")).toBe(false);
+    expect(isValidFurigana("やまだ")).toBe(false);
+    expect(isValidFurigana("ヤマダ\u200b")).toBe(false);
+  });
+
+  test("charLength: サロゲートペアも1文字として数える", () => {
+    expect(charLength("abc")).toBe(3);
+    expect(charLength("山田")).toBe(2);
+    expect(charLength("😀")).toBe(1);
   });
 });

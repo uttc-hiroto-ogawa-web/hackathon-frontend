@@ -2,6 +2,7 @@ import { FC, FormEvent, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, ResponseMessage, Stack, Textarea } from "smarthr-ui";
 import { useMessages } from "../../hooks/useMessages";
+import { charLength } from "../../utils/validation";
 
 const MAX_LENGTH = 1000;
 
@@ -17,7 +18,7 @@ export const MessageForm: FC = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = content.trim();
-    if (text.length === 0 || text.length > MAX_LENGTH) return;
+    if (text.length === 0 || charLength(text) > MAX_LENGTH) return;
     await sendMessage(text, productId);
     setContent("");
   };

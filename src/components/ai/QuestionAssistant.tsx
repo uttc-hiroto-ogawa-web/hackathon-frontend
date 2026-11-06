@@ -2,6 +2,7 @@ import { FC, FormEvent, useState } from "react";
 import { Button, FormControl, ResponseMessage, Stack, Text, Textarea } from "smarthr-ui";
 import { useAI } from "../../hooks/useAI";
 import { decodeEscaped } from "../../utils/format";
+import { charLength } from "../../utils/validation";
 
 /** 商品についてAIに質問する(currentProductIdAtom は商品詳細ページが設定する) */
 export const QuestionAssistant: FC = () => {
@@ -11,7 +12,7 @@ export const QuestionAssistant: FC = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const q = question.trim();
-    if (q.length === 0 || q.length > 500) return;
+    if (q.length === 0 || charLength(q) > 500) return;
     await askQuestion(q);
     setQuestion("");
   };
