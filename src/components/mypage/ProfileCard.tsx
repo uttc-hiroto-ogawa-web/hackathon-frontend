@@ -118,11 +118,11 @@ export const ProfileCard: FC = () => {
                 hidden
                 onChange={handleFile}
               />
-              <Button size="s" loading={isUploading} onClick={() => fileRef.current?.click()}>
+              <Button size="S" loading={isUploading} onClick={() => fileRef.current?.click()}>
                 {currentUser.avatar_url ? "画像を変更" : "画像を登録"}
               </Button>
               {currentUser.avatar_url && (
-                <Button size="s" variant="secondary" disabled={isUploading} onClick={() => void handleRemoveAvatar()}>
+                <Button size="S" variant="secondary" disabled={isUploading} onClick={() => void handleRemoveAvatar()}>
                   画像を削除
                 </Button>
               )}
