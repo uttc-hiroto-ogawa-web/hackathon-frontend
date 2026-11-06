@@ -1,5 +1,5 @@
 import { FC, ReactElement } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ResponseMessage } from "smarthr-ui";
 import { useAuth } from "./hooks/useAuth";
 import { useLikeSync } from "./hooks/useProducts";
@@ -9,6 +9,7 @@ import { Loading } from "./components/common/Loading";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
+import SetPasswordPage from "./pages/SetPasswordPage";
 import ProductPage from "./pages/ProductPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import SellPage from "./pages/SellPage";
@@ -25,6 +26,19 @@ const PrivateRoute: FC<{ children: ReactElement }> = ({ children }) => {
   return <Navigate to={needsRegistration ? "/signup" : "/login"} replace />;
 };
 
+/**
+ * ログイン済みでパスワード未設定のユーザー(Googleだけで作られたアカウントなど)は、
+ * パスワードを設定するまで、どのページでも設定画面へ誘導する。
+ */
+const PasswordGate: FC<{ children: ReactElement }> = ({ children }) => {
+  const { currentUser, needsPassword, isLoading } = useAuth();
+  const location = useLocation();
+  if (!isLoading && currentUser && needsPassword && location.pathname !== "/set-password") {
+    return <Navigate to="/set-password" replace />;
+  }
+  return children;
+};
+
 const App: FC = () => {
   const { authError } = useAuth();
   // いいね状態の同期はアプリ全体で1回だけ行う
@@ -39,10 +53,12 @@ const App: FC = () => {
             {authError}
           </ResponseMessage>
         )}
+        <PasswordGate>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/set-password" element={<SetPasswordPage />} />
           <Route path="/products" element={<ProductPage />} />
           <Route path="/products/:productId" element={<ProductDetailPage />} />
           <Route path="/sell" element={<PrivateRoute><SellPage /></PrivateRoute>} />
@@ -58,6 +74,7 @@ const App: FC = () => {
           <Route path="/mypage" element={<PrivateRoute><MyPage /></PrivateRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </PasswordGate>
       </main>
       <Footer />
     </div>

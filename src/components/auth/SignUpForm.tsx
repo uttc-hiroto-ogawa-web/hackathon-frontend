@@ -27,7 +27,7 @@ import {
 import { ProfileFields } from "./ProfileFields";
 import { SocialAuthButtons } from "./SocialAuthButtons";
 
-/** メールアドレス+パスワードでの新規登録(Google/Appleは SocialAuthButtons → ProfileRegistrationForm) */
+/** メールアドレス+パスワードでの新規登録(Googleは SocialAuthButtons → ProfileRegistrationForm) */
 export const SignUpForm: FC = () => {
   const { signUpWithEmail, registerProfile, refreshProfile } = useAuth();
   const [email, setEmail] = useState("");
@@ -166,7 +166,7 @@ export const SignUpForm: FC = () => {
         </Stack>
       </form>
 
-      <Text className="auth-divider">または(登録後にプロフィールを入力します)</Text>
+      <Text className="auth-divider">または(Googleの場合も、パスワードとプロフィールを登録します)</Text>
 
       <SocialAuthButtons onError={setErrorMessage} />
     </Stack>

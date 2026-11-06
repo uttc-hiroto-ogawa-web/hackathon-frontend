@@ -8,16 +8,20 @@ import {
   useRef,
   useState,
 } from "react";
+import type { FirebaseError } from "firebase/app";
 import {
+  AuthCredential,
+  EmailAuthProvider,
   GoogleAuthProvider,
-  OAuthProvider,
   User as FirebaseUser,
   createUserWithEmailAndPassword,
   getRedirectResult,
+  linkWithCredential,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithRedirect,
   signOut,
+  updatePassword,
 } from "firebase/auth";
 import { firebaseAuth } from "../firebase";
 import {
@@ -85,6 +89,13 @@ export const describeAuthError = (error: unknown): string | null => {
       return "このメールアドレスは別のログイン方法で登録されています。以前使った方法でログインしてください。";
     case "auth/email-already-in-use":
       return "このメールアドレスは既に登録されています。";
+    case "auth/credential-already-in-use":
+    case "auth/provider-already-linked":
+      return "このアカウントは既に別のアカウントと連携されています。";
+    case "auth/requires-recent-login":
+      return "セキュリティのため、一度ログアウトして、もう一度ログインしてからお試しください。";
+    case "auth/weak-password":
+      return "パスワードが短すぎます。";
     case "auth/invalid-credential":
     case "auth/wrong-password":
     case "auth/user-not-found":
@@ -121,7 +132,20 @@ export type AuthContextValue = {
    */
   signUpWithEmail: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
-  loginWithApple: () => Promise<void>;
+  /** Firebaseにメール/パスワード認証が設定されていない状態(Googleだけで作られたアカウントなど) */
+  needsPassword: boolean;
+  /**
+   * ログイン中のアカウントにパスワードを設定する(Google認証のアカウントに、メール/パスワード認証を追加する)。
+   * 既に設定済みなら、新しいパスワードに変更する。
+   */
+  setPassword: (password: string) => Promise<void>;
+  /**
+   * Googleでログインしようとしたが、同じメールアドレスのメール/パスワードのアカウントが既にある場合の、連携待ち状態。
+   * パスワードで本人確認ができたらGoogleを連携する(completeLinkWithPassword)。
+   */
+  pendingLink: { email: string } | null;
+  completeLinkWithPassword: (password: string) => Promise<void>;
+  cancelPendingLink: () => void;
   /** プロフィール(ユーザー名・住所など)をアプリDBに登録する */
   registerProfile: (payload: RegisterUserPayload) => Promise<User>;
   /** サーバーからプロフィールを取り直す(登録失敗後の状態復旧用) */
@@ -145,8 +169,17 @@ const consumeRedirectResult = () => {
   return redirectResultPromise;
 };
 
+const hasPasswordProvider = (user: FirebaseUser | null): boolean =>
+  Boolean(user?.providerData.some((p) => p.providerId === EmailAuthProvider.PROVIDER_ID));
+
 export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [hasPassword, setHasPassword] = useState(false);
+  // 連携待ちのGoogle認証情報。画面には出さず、メモリ上にだけ保持する(リロードで消える)。
+  const [pendingLinkState, setPendingLinkState] = useState<{
+    email: string;
+    credential: AuthCredential;
+  } | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [needsRegistration, setNeedsRegistration] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -186,7 +219,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       } catch (error) {
         const code = getApiErrorCode(error);
         if (code === "USER_NOT_REGISTERED") {
-          // GoogleやAppleで初めてログインした場合など。新規登録画面へ誘導する。
+          // Googleで初めてログインした場合など。新規登録画面へ誘導する。
           setCurrentUser(null);
           setNeedsRegistration(true);
         } else if (code === "SESSION_TIMEOUT") {
@@ -227,12 +260,23 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
         }
       } catch (error) {
         console.error("リダイレクト認証の結果取得に失敗しました", error);
-        setAuthError(describeAuthError(error));
+        const credential =
+          (error as { code?: string })?.code === "auth/account-exists-with-different-credential"
+            ? GoogleAuthProvider.credentialFromError(error as FirebaseError)
+            : null;
+        const email = (error as { customData?: { email?: string } })?.customData?.email;
+        if (credential && email) {
+          // 同じメールアドレスのメール/パスワードのアカウントが既にある。パスワードで本人確認して連携する。
+          setPendingLinkState({ email, credential });
+        } else {
+          setAuthError(describeAuthError(error));
+        }
       }
       if (cancelled) return;
 
       unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
         setFirebaseUser(user);
+        setHasPassword(hasPasswordProvider(user));
         if (!user) {
           registeringRef.current = false;
           setCurrentUser(null);
@@ -367,7 +411,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     }
   }, [bootstrap]);
 
-  // Google / Apple は signInWithRedirect(画面遷移型)。ページが一度離れるため、この関数の完了は待たない。
+  // Google は signInWithRedirect(画面遷移型)。ページが一度離れるため、この関数の完了は待たない。
   // 戻ってきた後の処理は上の useEffect(getRedirectResult → onAuthStateChanged)が引き継ぐ。
   const loginWithGoogle = useCallback(async () => {
     setAuthError(null);
@@ -376,13 +420,56 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     await signInWithRedirect(firebaseAuth, provider);
   }, []);
 
-  const loginWithApple = useCallback(async () => {
-    setAuthError(null);
-    const provider = new OAuthProvider("apple.com");
-    provider.addScope("email");
-    provider.addScope("name");
-    await signInWithRedirect(firebaseAuth, provider);
+  const setPassword = useCallback(async (password: string) => {
+    const user = firebaseAuth.currentUser;
+    if (!user || !user.email) {
+      throw new Error("not signed in");
+    }
+    if (hasPasswordProvider(user)) {
+      await updatePassword(user, password);
+    } else {
+      await linkWithCredential(user, EmailAuthProvider.credential(user.email, password));
+    }
+    await user.reload();
+    // サーバー(Register API)は、IDトークンの firebase.identities でパスワード設定済みかを判定する。
+    // 古いトークンのままだと未設定と判定されるため、必ずトークンを取り直す。
+    await user.getIdToken(true);
+    setHasPassword(hasPasswordProvider(user));
   }, []);
+
+  const completeLinkWithPassword = useCallback(
+    async (password: string) => {
+      if (!pendingLinkState) {
+        throw new Error("no pending link");
+      }
+      const { email, credential } = pendingLinkState;
+      setAuthError(null);
+
+      // 1) パスワードで本人確認(既存のメール/パスワードのアカウントにサインイン)
+      freshSignInRef.current = true;
+      let user: FirebaseUser;
+      try {
+        user = (await signInWithEmailAndPassword(firebaseAuth, email, password)).user;
+      } catch (error) {
+        freshSignInRef.current = false;
+        throw error;
+      }
+
+      // 2) そのアカウントにGoogleを連携する(次回からGoogleでも同じアカウントにログインできる)
+      try {
+        await linkWithCredential(user, credential);
+      } catch (error) {
+        console.error("Googleアカウントの連携に失敗しました", error);
+        setAuthError(
+          "Googleアカウントの連携に失敗しました。メールアドレスとパスワードでのログインは完了しています。",
+        );
+      }
+      setPendingLinkState(null);
+    },
+    [pendingLinkState],
+  );
+
+  const cancelPendingLink = useCallback(() => setPendingLinkState(null), []);
 
   const logout = useCallback(async () => {
     await forceLogout(null);
@@ -399,7 +486,11 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       login,
       signUpWithEmail,
       loginWithGoogle,
-      loginWithApple,
+      needsPassword: firebaseUser !== null && !hasPassword,
+      setPassword,
+      pendingLink: pendingLinkState ? { email: pendingLinkState.email } : null,
+      completeLinkWithPassword,
+      cancelPendingLink,
       registerProfile,
       refreshProfile,
       logout,
@@ -414,7 +505,11 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       login,
       signUpWithEmail,
       loginWithGoogle,
-      loginWithApple,
+      hasPassword,
+      setPassword,
+      pendingLinkState,
+      completeLinkWithPassword,
+      cancelPendingLink,
       registerProfile,
       refreshProfile,
       logout,

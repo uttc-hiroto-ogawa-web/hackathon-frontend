@@ -8,6 +8,7 @@ import {
   Stack,
   Text,
 } from "smarthr-ui";
+import { describeAuthError } from "../../contexts/AuthContext";
 import { useAuth } from "../../hooks/useAuth";
 import {
   getApiErrorCode,
@@ -17,18 +18,24 @@ import {
 import {
   emptyProfileValues,
   isValidName,
+  validatePasswordField,
   validateProfile,
   type ProfileFormErrors,
   type ProfileFormValues,
 } from "../../utils/validation";
+import { PasswordFields } from "./PasswordFields";
 import { ProfileFields } from "./ProfileFields";
 
 /**
- * Google/Appleで初めてサインインした(アプリDBに未登録の)ユーザー向けの新規登録フォーム。
+ * Googleで初めてサインインした(アプリDBに未登録の)ユーザー向けの新規登録フォーム。
  * メールアドレスはログイン元アカウントのものが使われる。
+ * Googleでの登録でも、パスワードの設定を必須にする(設定後は、Googleでもメール+パスワードでもログインできる)。
  */
 export const ProfileRegistrationForm: FC = () => {
-  const { firebaseUser, registerProfile, logout } = useAuth();
+  const { firebaseUser, needsPassword, setPassword, registerProfile, logout } = useAuth();
+  const [password, setPasswordInput] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordErrors, setPasswordErrors] = useState<{ password?: string; confirm?: string }>({});
   const [profile, setProfile] = useState<ProfileFormValues>(() => ({
     ...emptyProfileValues,
     // ログイン元の表示名が入力規則を満たす場合だけ初期値にする
@@ -49,12 +56,30 @@ export const ProfileRegistrationForm: FC = () => {
 
     const nextErrors = validateProfile(profile);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
+
+    // パスワード未設定のときだけ入力・検証する(設定済みなら、入力欄は表示されない)
+    const nextPasswordErrors: { password?: string; confirm?: string } = {};
+    if (needsPassword) {
+      const pwError = validatePasswordField(password);
+      if (pwError) nextPasswordErrors.password = pwError;
+      if (password !== confirmPassword) nextPasswordErrors.confirm = "パスワードが一致しません。";
+    }
+    setPasswordErrors(nextPasswordErrors);
+    if (Object.keys(nextErrors).length > 0 || Object.keys(nextPasswordErrors).length > 0) {
       return;
     }
 
     setIsSubmitting(true);
     try {
+      if (needsPassword) {
+        try {
+          await setPassword(password);
+        } catch (error) {
+          console.error(error);
+          setErrorMessage(describeAuthError(error) ?? "パスワードを設定できませんでした。");
+          return;
+        }
+      }
       await registerProfile({
         username: profile.username.trim(),
         name: profile.name.trim(),
@@ -99,6 +124,21 @@ export const ProfileRegistrationForm: FC = () => {
           </FormControl>
           <ProfileFields values={profile} errors={errors} onChange={handleChange} />
         </Fieldset>
+        {needsPassword && (
+          <Fieldset legend="パスワードの設定" innerMargin={1}>
+            <Text size="S" color="TEXT_GREY">
+              設定すると、Googleでもメールアドレスとパスワードでもログインできます。
+            </Text>
+            <PasswordFields
+              password={password}
+              confirmPassword={confirmPassword}
+              passwordError={passwordErrors.password}
+              confirmError={passwordErrors.confirm}
+              onPasswordChange={setPasswordInput}
+              onConfirmChange={setConfirmPassword}
+            />
+          </Fieldset>
+        )}
         <Button type="submit" variant="primary" wide loading={isSubmitting}>
           登録する
         </Button>
