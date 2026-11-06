@@ -196,7 +196,7 @@ export const ProfileCard: FC = () => {
               <dd>{currentUser.email}</dd>
             </dl>
             <div>
-              <Button size="s" onClick={startEdit}>
+              <Button size="S" onClick={startEdit}>
                 ユーザー名・住所・年齢を変更
               </Button>
             </div>
