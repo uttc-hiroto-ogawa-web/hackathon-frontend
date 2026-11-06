@@ -24,11 +24,12 @@ import {
   fetchMyLikedProducts,
   fetchMyProducts,
   fetchProductById,
+  deleteProduct,
   fetchProducts,
   setProductLike,
 } from "../api/productApi";
 import { fetchMyPurchases } from "../api/purchaseApi";
-import { getApiErrorMessage } from "../api/client";
+import { getApiErrorCode, getApiErrorMessage } from "../api/client";
 import { useAuth } from "./useAuth";
 import { charLength, isValidPrice } from "../utils/validation";
 import type { Product } from "../types/product";
@@ -244,6 +245,7 @@ export const useMyProducts = () => {
   const [likedIds, setLikedIds] = useAtom(myLikedProductIdsAtom);
   const [purchases, setPurchases] = useAtom(myPurchasesAtom);
   const [isLoading, setIsLoading] = useAtom(myPageLoadingAtom);
+  const setBrowseIds = useSetAtom(browseProductIdsAtom);
 
   useEffect(() => {
     if (!currentUser) {
@@ -285,6 +287,35 @@ export const useMyProducts = () => {
     };
   }, [currentUser, setEntities, setIsLoading, setLikedIds, setListedIds, setPurchases]);
 
+  /** 出品を取り消す(未売却のみ)。成功なら true。失敗時はエラーメッセージを返す */
+  const cancelListing = useCallback(
+    async (productId: number): Promise<{ ok: true } | { ok: false; message: string }> => {
+      try {
+        await deleteProduct(productId);
+      } catch (error) {
+        console.error("出品の取り消しに失敗しました", error);
+        if (getApiErrorCode(error) === "PRODUCT_SOLD") {
+          // 取り消そうとした直前に売れていた場合は、表示も売却済みに直す
+          setEntities((prev) =>
+            prev[productId] ? { ...prev, [productId]: { ...prev[productId], status: "sold" } } : prev,
+          );
+          return { ok: false, message: "この商品はすでに購入されたため、取り消せません。" };
+        }
+        return { ok: false, message: getApiErrorMessage(error, "出品を取り消せませんでした。") };
+      }
+      setListedIds((prev) => prev.filter((id) => id !== productId));
+      setLikedIds((prev) => prev.filter((id) => id !== productId));
+      setBrowseIds((prev) => prev.filter((id) => id !== productId));
+      setEntities((prev) => {
+        const next = { ...prev };
+        delete next[productId];
+        return next;
+      });
+      return { ok: true };
+    },
+    [setBrowseIds, setEntities, setLikedIds, setListedIds],
+  );
+
   const pick = (ids: number[]) =>
     ids.map((id) => entities[id]).filter((p): p is Product => Boolean(p));
 
@@ -293,6 +324,7 @@ export const useMyProducts = () => {
     listedProducts: pick(listedIds),
     likedProducts: pick(likedIds),
     purchasedProducts: pick(purchases.map((purchase) => purchase.product_id)),
+    cancelListing,
   };
 };
 

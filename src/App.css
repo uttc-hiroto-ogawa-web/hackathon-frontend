@@ -45,3 +45,18 @@
 @media (max-width: 720px) {
   .product-detail, .messages-layout { grid-template-columns: 1fr; }
 }
+
+.header-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 6px; border-radius: 999px; background: #c22; color: #fff; font-size: 0.75rem; line-height: 18px; text-align: center; }
+.avatar { border-radius: 50%; object-fit: cover; display: inline-block; flex-shrink: 0; }
+.avatar--empty { display: inline-flex; align-items: center; justify-content: center; background: #d6d3d0; color: #3d3a36; font-weight: 700; }
+.avatar-picker { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.profile-card { background: #fff; border: 1px solid #d6d3d0; border-radius: 8px; padding: 16px; }
+.profile-card__head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.profile-card__list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; }
+.profile-card__list dt { color: #55514b; }
+.profile-card__list dd { margin: 0; word-break: break-word; }
+.sale-item { display: flex; gap: 12px; background: #fff; border: 1px solid #d6d3d0; border-radius: 8px; padding: 12px; align-items: flex-start; }
+.sale-item__image { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; background: #eceae8; flex-shrink: 0; }
+.sale-item__body { flex: 1; min-width: 0; }
+.new-label { background: #c22; color: #fff; border-radius: 4px; padding: 0 6px; font-size: 0.75rem; margin-left: 6px; }
+.room-list__product { font-size: 0.75rem; color: #55514b; }

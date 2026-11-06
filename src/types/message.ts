@@ -5,6 +5,9 @@ export type MessageRoom = {
   last_message: string;
   last_message_at: string;
   unread_count: number;
+  /** 最新メッセージが紐づく商品(商品への問い合わせの場合) */
+  product_id?: number;
+  product_title?: string;
 };
 
 export type Message = {

@@ -3,6 +3,8 @@ import type { Message, MessageRoom } from "../types/message";
 import type { PublicUser } from "../types/user";
 
 export const messageRoomsAtom = atom<MessageRoom[]>([]);
+// 一覧の取得に失敗したときのメッセージ(失敗を画面に出し、原因不明の「空の一覧」にしない)
+export const messageRoomsErrorAtom = atom<string | null>(null);
 export const messagesLoadingAtom = atom<boolean>(false);
 
 // 現在選択中のDM相手のユーザーID(一覧・チャット画面・入力フォームで共有する)

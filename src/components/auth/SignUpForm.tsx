@@ -24,6 +24,7 @@ import {
   type ProfileFormErrors,
   type ProfileFormValues,
 } from "../../utils/validation";
+import { AvatarPicker } from "./AvatarPicker";
 import { ProfileFields } from "./ProfileFields";
 import { SocialAuthButtons } from "./SocialAuthButtons";
 
@@ -37,6 +38,7 @@ export const SignUpForm: FC = () => {
   const [errors, setErrors] = useState<
     ProfileFormErrors & { email?: string; password?: string; confirm?: string }
   >({});
+  const [avatar, setAvatar] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -78,7 +80,7 @@ export const SignUpForm: FC = () => {
           furigana: profile.furigana.trim(),
           age: Number(profile.age),
           address: profile.address.trim(),
-        });
+        }, avatar);
         // 登録完了。SignUpPage が currentUser を検知してトップへ遷移する
       } catch (error) {
         console.error(error);
@@ -159,6 +161,7 @@ export const SignUpForm: FC = () => {
           </Fieldset>
           <Fieldset legend="プロフィール" innerMargin={1}>
             <ProfileFields values={profile} errors={errors} onChange={handleProfileChange} />
+            <AvatarPicker file={avatar} onChange={setAvatar} />
           </Fieldset>
           <Button type="submit" variant="primary" wide loading={isSubmitting}>
             登録する

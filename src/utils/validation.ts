@@ -141,3 +141,27 @@ export const validatePasswordField = (password: string): string | undefined =>
 
 export const validateAddressField = (address: string): string | undefined =>
   isValidAddress(address) ? undefined : MESSAGES.address;
+
+// ---- プロフィール画像(バックエンド usecase.DetectImage と同じ条件) ----
+export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
+/** プロフィール画像として選んだファイルの確認。問題なければ undefined(最終判定はサーバーが中身で行う) */
+export const validateAvatarFile = (file: { type: string; size: number }): string | undefined => {
+  if (!AVATAR_TYPES.includes(file.type)) return "画像はJPEG/PNG/GIF/WebPのみ使用できます。";
+  if (file.size === 0) return "画像ファイルが空です。";
+  if (file.size > AVATAR_MAX_BYTES) return "画像は5MB以下にしてください。";
+  return undefined;
+};
+
+/** マイページで変更できる項目(ユーザー名・住所・年齢)の検証 */
+export const validateEditableProfile = (
+  values: Pick<ProfileFormValues, "username" | "address" | "age">,
+): ProfileFormErrors => {
+  const all = validateProfile({ ...emptyProfileValues, name: "x", furigana: "ア", ...values });
+  const errors: ProfileFormErrors = {};
+  if (all.username) errors.username = all.username;
+  if (all.address) errors.address = all.address;
+  if (all.age) errors.age = all.age;
+  return errors;
+};

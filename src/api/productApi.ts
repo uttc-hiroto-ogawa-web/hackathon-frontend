@@ -77,3 +77,8 @@ export const setProductLike = async (
     await apiClient.delete(`/api/products/${productId}/like`);
   }
 };
+
+/** 出品の取り消し(未売却の商品のみ。売却済みはサーバーが409で拒否する) */
+export const deleteProduct = async (productId: number): Promise<void> => {
+  await apiClient.delete(`/api/products/${productId}`);
+};

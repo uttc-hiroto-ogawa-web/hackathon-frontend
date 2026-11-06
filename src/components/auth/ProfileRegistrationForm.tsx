@@ -24,6 +24,7 @@ import {
   type ProfileFormValues,
 } from "../../utils/validation";
 import { PasswordFields } from "./PasswordFields";
+import { AvatarPicker } from "./AvatarPicker";
 import { ProfileFields } from "./ProfileFields";
 
 /**
@@ -44,6 +45,7 @@ export const ProfileRegistrationForm: FC = () => {
       : "",
   }));
   const [errors, setErrors] = useState<ProfileFormErrors>({});
+  const [avatar, setAvatar] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -86,7 +88,7 @@ export const ProfileRegistrationForm: FC = () => {
         furigana: profile.furigana.trim(),
         age: Number(profile.age),
         address: profile.address.trim(),
-      });
+      }, avatar);
       // 登録完了。SignUpPage が currentUser を検知してトップへ遷移する
     } catch (error) {
       console.error(error);
@@ -123,6 +125,7 @@ export const ProfileRegistrationForm: FC = () => {
             />
           </FormControl>
           <ProfileFields values={profile} errors={errors} onChange={handleChange} />
+          <AvatarPicker file={avatar} onChange={setAvatar} />
         </Fieldset>
         {needsPassword && (
           <Fieldset legend="パスワードの設定" innerMargin={1}>

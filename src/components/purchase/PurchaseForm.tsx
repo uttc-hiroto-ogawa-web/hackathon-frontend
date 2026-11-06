@@ -1,6 +1,7 @@
-import { FC, FormEvent } from "react";
+import { FC, FormEvent, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, FormControl, Input, ResponseMessage, Stack, Text } from "smarthr-ui";
+import { useAuth } from "../../hooks/useAuth";
 import { usePurchase } from "../../hooks/usePurchase";
 import { MESSAGES } from "../../utils/validation";
 import { decodeEscaped, formatPrice } from "../../utils/format";
@@ -12,8 +13,18 @@ type Props = {
 
 export const PurchaseForm: FC<Props> = ({ product }) => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const { shippingAddress, setShippingAddress, isSubmitting, errorMessage, submitPurchase, resetPurchaseState } =
     usePurchase();
+
+  // プロフィールに登録した住所を配送先の初期値にする(この画面で自由に修正できる)。
+  // 画面を開くたびに初期値へ戻し、別の商品の購入時に前回の入力が残らないようにする。
+  const profileAddress = currentUser?.address ?? "";
+  useEffect(() => {
+    setShippingAddress(profileAddress);
+    // 商品が変わったとき・プロフィールの住所が変わったときだけ初期化する(入力中は上書きしない)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id, profileAddress]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,7 +49,10 @@ export const PurchaseForm: FC<Props> = ({ product }) => {
             {errorMessage}
           </ResponseMessage>
         )}
-        <FormControl label="配送先住所（必須）" helpMessage={MESSAGES.address}>
+        <FormControl
+          label="配送先住所（必須）"
+          helpMessage={`プロフィールの住所を入力済みです。配送先が異なる場合は修正してください。${MESSAGES.address}`}
+        >
           <Input
             name="shippingAddress"
             width="100%"

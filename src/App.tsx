@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ResponseMessage } from "smarthr-ui";
 import { useAuth } from "./hooks/useAuth";
 import { useLikeSync } from "./hooks/useProducts";
+import { useNotificationSync } from "./hooks/useNotifications";
 import { Header } from "./components/common/Header";
 import { Footer } from "./components/common/Footer";
 import { Loading } from "./components/common/Loading";
@@ -43,6 +44,8 @@ const App: FC = () => {
   const { authError } = useAuth();
   // いいね状態の同期はアプリ全体で1回だけ行う
   useLikeSync();
+  // ヘッダーのマーク(未読メッセージ・売れた商品)の同期
+  useNotificationSync();
 
   return (
     <div className="app">

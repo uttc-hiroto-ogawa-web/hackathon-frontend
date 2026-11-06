@@ -1,13 +1,19 @@
 import { FC } from "react";
 import { Link } from "react-router-dom";
-import { Text } from "smarthr-ui";
+import { ResponseMessage, Text } from "smarthr-ui";
+import { useAtomValue } from "jotai";
 import { useMessages } from "../../hooks/useMessages";
+import { messageRoomsErrorAtom } from "../../store/messageAtoms";
 import { decodeEscaped, formatDateTime } from "../../utils/format";
 
 /** 会話相手ごとのDM一覧 */
 export const MessageList: FC = () => {
   const { rooms, activePartnerId } = useMessages();
+  const loadError = useAtomValue(messageRoomsErrorAtom);
 
+  if (loadError && rooms.length === 0) {
+    return <ResponseMessage status="error" role="alert">{loadError}</ResponseMessage>;
+  }
   if (rooms.length === 0) {
     return <Text color="TEXT_GREY">まだメッセージはありません。</Text>;
   }
@@ -26,6 +32,9 @@ export const MessageList: FC = () => {
               {decodeEscaped(room.partner_name)}
               {room.unread_count > 0 && <span className="room-list__badge">{room.unread_count}</span>}
             </span>
+            {room.product_title && (
+              <span className="room-list__product">商品: {decodeEscaped(room.product_title)}</span>
+            )}
             <span className="room-list__last">{decodeEscaped(room.last_message)}</span>
             <span className="room-list__time">{formatDateTime(room.last_message_at)}</span>
           </Link>

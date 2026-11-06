@@ -18,6 +18,13 @@ export type PublicUser = {
   avatar_url?: string;
 };
 
+/** プロフィール更新(変更する項目だけ送る。画像は別API) */
+export type UpdateProfilePayload = {
+  username?: string;
+  address?: string;
+  age?: number;
+};
+
 export type RegisterUserPayload = {
   username: string;
   name: string;

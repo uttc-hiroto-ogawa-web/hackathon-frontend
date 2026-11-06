@@ -3,6 +3,7 @@ import { useCallback, useEffect } from "react";
 import {
   activePartnerIdAtom,
   messageErrorAtom,
+  messageRoomsErrorAtom,
   messageRoomsAtom,
   messageSendingAtom,
   messagesByPartnerAtom,
@@ -16,6 +17,8 @@ import {
 } from "../api/messageApi";
 import { fetchPublicProfile } from "../api/userApi";
 import { getApiErrorMessage } from "../api/client";
+import { fetchNotifications } from "../api/activityApi";
+import { notificationsAtom } from "../store/activityAtoms";
 import { useAuth } from "./useAuth";
 
 const POLL_INTERVAL_MS = 10 * 1000;
@@ -31,6 +34,8 @@ export const useMessageSync = (partnerId: number | undefined) => {
   const setIsLoading = useSetAtom(messagesLoadingAtom);
   const setActivePartnerId = useSetAtom(activePartnerIdAtom);
   const setProfiles = useSetAtom(partnerProfilesAtom);
+  const setRoomsError = useSetAtom(messageRoomsErrorAtom);
+  const setNotifications = useSetAtom(notificationsAtom);
 
   useEffect(() => {
     setActivePartnerId(partnerId ?? null);
@@ -60,15 +65,22 @@ export const useMessageSync = (partnerId: number | undefined) => {
       if (first) setIsLoading(true);
       try {
         const rooms = await fetchMessageRooms();
-        if (isMounted) setRooms(rooms);
+        if (isMounted) {
+          setRooms(rooms);
+          setRoomsError(null);
+        }
         if (partnerId) {
           const messages = await fetchMessages(partnerId);
           if (isMounted) {
             setMessagesByPartner((prev) => ({ ...prev, [partnerId]: messages }));
           }
         }
+        // 会話を開くとサーバー側で既読になるため、ヘッダーの未読マークも取り直す
+        const latest = await fetchNotifications();
+        if (isMounted) setNotifications(latest);
       } catch (error) {
         console.error("メッセージの取得に失敗しました", error);
+        if (isMounted) setRoomsError("メッセージを取得できませんでした。時間をおいて再度お試しください。");
       } finally {
         if (isMounted && first) setIsLoading(false);
         first = false;
@@ -81,7 +93,7 @@ export const useMessageSync = (partnerId: number | undefined) => {
       isMounted = false;
       window.clearInterval(timerId);
     };
-  }, [currentUser, partnerId, setIsLoading, setMessagesByPartner, setRooms]);
+  }, [currentUser, partnerId, setIsLoading, setMessagesByPartner, setNotifications, setRooms, setRoomsError]);
 };
 
 /** DMの状態を参照し、送信などの操作を行う(一覧・チャット・入力フォームから利用) */

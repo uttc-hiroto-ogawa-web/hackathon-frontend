@@ -34,6 +34,7 @@ import {
   fetchMe,
   loginUser,
   registerUser,
+  uploadAvatar,
   sendHeartbeat,
 } from "../api/userApi";
 import type { RegisterUserPayload, User } from "../types/user";
@@ -147,7 +148,9 @@ export type AuthContextValue = {
   completeLinkWithPassword: (password: string) => Promise<void>;
   cancelPendingLink: () => void;
   /** プロフィール(ユーザー名・住所など)をアプリDBに登録する */
-  registerProfile: (payload: RegisterUserPayload) => Promise<User>;
+  registerProfile: (payload: RegisterUserPayload, avatar?: File | null) => Promise<User>;
+  /** マイページでの更新結果(プロフィール・画像)を反映する */
+  updateCurrentUser: (user: User) => void;
   /** サーバーからプロフィールを取り直す(登録失敗後の状態復旧用) */
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
@@ -384,7 +387,9 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
-  const registerProfile = useCallback(async (payload: RegisterUserPayload) => {
+  const updateCurrentUser = useCallback((user: User) => setCurrentUser(user), []);
+
+  const registerProfile = useCallback(async (payload: RegisterUserPayload, avatar?: File | null) => {
     registeringRef.current = true;
     let profile: User;
     try {
@@ -396,6 +401,14 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       // プロフィールは登録済み(二重送信や、以前の登録が成功していた場合)。エラーにせず、
       // 登録済みのプロフィールでそのままログインした状態にする。
       profile = await loginUser();
+    }
+    // 任意のプロフィール画像。失敗しても登録は成立させる(マイページから再度登録できる)
+    if (avatar) {
+      try {
+        profile = await uploadAvatar(avatar);
+      } catch (error) {
+        console.error("プロフィール画像の登録に失敗しました", error);
+      }
     }
     writeLastActive();
     setCurrentUser(profile);
@@ -492,6 +505,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       completeLinkWithPassword,
       cancelPendingLink,
       registerProfile,
+      updateCurrentUser,
       refreshProfile,
       logout,
     }),
@@ -511,6 +525,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       completeLinkWithPassword,
       cancelPendingLink,
       registerProfile,
+      updateCurrentUser,
       refreshProfile,
       logout,
     ],
