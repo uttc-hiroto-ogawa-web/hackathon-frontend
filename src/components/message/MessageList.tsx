@@ -5,6 +5,7 @@ import { useAtomValue } from "jotai";
 import { useMessages } from "../../hooks/useMessages";
 import { messageRoomsErrorAtom } from "../../store/messageAtoms";
 import { decodeEscaped, formatDateTime } from "../../utils/format";
+import { Avatar } from "../common/Avatar";
 
 /** 会話相手ごとのDM一覧 */
 export const MessageList: FC = () => {
@@ -29,7 +30,9 @@ export const MessageList: FC = () => {
             }
           >
             <span className="room-list__name">
+              <Avatar url={room.partner_avatar_url} name={room.partner_name} size={32} />{" "}
               {decodeEscaped(room.partner_name)}
+              {room.partner_deleted && <span className="room-list__product">（退会済み）</span>}
               {room.unread_count > 0 && <span className="room-list__badge">{room.unread_count}</span>}
             </span>
             {room.product_title && (

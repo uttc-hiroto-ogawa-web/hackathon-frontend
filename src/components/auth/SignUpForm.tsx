@@ -30,7 +30,7 @@ import { SocialAuthButtons } from "./SocialAuthButtons";
 
 /** メールアドレス+パスワードでの新規登録(Googleは SocialAuthButtons → ProfileRegistrationForm) */
 export const SignUpForm: FC = () => {
-  const { signUpWithEmail, registerProfile, refreshProfile } = useAuth();
+  const { signUpWithEmail, registerProfile, refreshProfile, authError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -69,7 +69,10 @@ export const SignUpForm: FC = () => {
         await signUpWithEmail(email, password);
       } catch (error) {
         console.error(error);
-        setErrorMessage(describeAuthError(error) ?? "登録に失敗しました。");
+        // 退会済みアカウントの場合は、画面が「復旧しますか?」の確認に切り替わるので、ここでは何も表示しない
+        if ((error as { code?: string })?.code !== "app/account-deleted") {
+          setErrorMessage(describeAuthError(error) ?? "登録に失敗しました。");
+        }
         return;
       }
 
@@ -111,9 +114,9 @@ export const SignUpForm: FC = () => {
     <Stack gap={1.5}>
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap={1.5}>
-          {errorMessage && (
+          {(errorMessage ?? authError) && (
             <ResponseMessage status="error" role="alert">
-              {errorMessage}
+              {errorMessage ?? authError}
             </ResponseMessage>
           )}
           <Fieldset legend="アカウント情報" innerMargin={1}>
@@ -171,7 +174,7 @@ export const SignUpForm: FC = () => {
 
       <Text className="auth-divider">または(Googleの場合も、パスワードとプロフィールを登録します)</Text>
 
-      <SocialAuthButtons onError={setErrorMessage} />
+      <SocialAuthButtons intent="signup" onError={setErrorMessage} />
     </Stack>
   );
 };

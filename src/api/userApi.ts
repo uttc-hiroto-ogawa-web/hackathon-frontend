@@ -47,3 +47,14 @@ export const deleteAvatar = async (): Promise<User> => {
   const { data } = await apiClient.delete<User>("/api/users/me/avatar");
   return data;
 };
+
+/** 退会(ログイン中の本人のアカウントのみ)。出品中の商品があると 409(HAS_ACTIVE_LISTINGS) */
+export const deleteMyAccount = async (): Promise<void> => {
+  await apiClient.delete("/api/users/me");
+};
+
+/** 退会済みアカウントの復旧(Firebaseでサインイン済みの状態で呼ぶ) */
+export const restoreUser = async (): Promise<User> => {
+  const { data } = await apiClient.post<User>("/api/users/restore");
+  return data;
+};

@@ -13,6 +13,7 @@ export type Sale = {
   image_url: string;
   buyer_id: number;
   buyer_name: string;
+  buyer_deleted?: boolean;
   shipping_address: string;
   purchased_at: string;
   is_new: boolean;

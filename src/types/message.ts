@@ -2,6 +2,9 @@
 export type MessageRoom = {
   partner_id: number;
   partner_name: string;
+  /** 相手のプロフィール画像(退会済みの相手は空) */
+  partner_avatar_url?: string;
+  partner_deleted?: boolean;
   last_message: string;
   last_message_at: string;
   unread_count: number;

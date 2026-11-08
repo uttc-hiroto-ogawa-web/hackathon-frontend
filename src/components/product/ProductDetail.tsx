@@ -1,8 +1,9 @@
-import { FC } from "react";
+import { FC, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Cluster, Stack, Text } from "smarthr-ui";
+import { Button, Cluster, ResponseMessage, Stack, Text } from "smarthr-ui";
 import { useAuth } from "../../hooks/useAuth";
-import { useProducts } from "../../hooks/useProducts";
+import { useCancelListing, useProducts } from "../../hooks/useProducts";
+import { Avatar } from "../common/Avatar";
 import { resolveImageUrl } from "../../api/client";
 import {
   categoryLabel,
@@ -22,6 +23,25 @@ export const ProductDetail: FC<Props> = ({ product }) => {
   const liked = likedProductIds.has(product.id);
   const isOwner = currentUser?.id === product.seller_id;
   const isSold = product.status === "sold";
+  const cancelListing = useCancelListing();
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  // 自分の出品の取り消し(マイページからだけでなく、商品詳細ページからも行える)
+  const handleCancel = async () => {
+    if (!window.confirm(`「${decodeEscaped(product.title)}」の出品を取り消します。この操作は元に戻せません。よろしいですか?`)) {
+      return;
+    }
+    setIsCancelling(true);
+    setCancelError(null);
+    const result = await cancelListing(product.id);
+    if (result.ok) {
+      navigate("/mypage", { replace: true });
+      return;
+    }
+    setCancelError(result.message);
+    setIsCancelling(false);
+  };
 
   return (
     <div className="product-detail">
@@ -53,9 +73,13 @@ export const ProductDetail: FC<Props> = ({ product }) => {
             出品日: {formatDate(product.created_at)}
           </Text>
         </Cluster>
-        <Text size="S" color="TEXT_GREY">
-          出品者: {decodeEscaped(product.seller?.username ?? "不明")} / ♥ {product.like_count}
-        </Text>
+        <Cluster gap={0.5} align="center">
+          <Avatar url={product.seller?.avatar_url} name={product.seller?.username ?? "?"} size={40} />
+          <Text size="S" color="TEXT_GREY">
+            出品者: {decodeEscaped(product.seller?.username ?? "不明")}
+            {product.seller?.is_deleted && "（退会済み）"} / ♥ {product.like_count}
+          </Text>
+        </Cluster>
         <Text className="product-detail__description">
           {decodeEscaped(product.description)}
         </Text>
@@ -92,7 +116,17 @@ export const ProductDetail: FC<Props> = ({ product }) => {
             </>
           )}
           {isOwner && <Text color="TEXT_GREY">あなたの出品です</Text>}
+          {isOwner && !isSold && (
+            <Button variant="secondary" loading={isCancelling} onClick={() => void handleCancel()}>
+              出品を取り消す
+            </Button>
+          )}
         </Cluster>
+        {cancelError && (
+          <ResponseMessage status="error" role="alert">
+            {cancelError}
+          </ResponseMessage>
+        )}
       </Stack>
     </div>
   );

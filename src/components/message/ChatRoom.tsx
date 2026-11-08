@@ -3,12 +3,20 @@ import { Stack, Text } from "smarthr-ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useMessages } from "../../hooks/useMessages";
 import { decodeEscaped, formatDateTime } from "../../utils/format";
+import { Avatar } from "../common/Avatar";
 import { Loading } from "../common/Loading";
 import { MessageForm } from "./MessageForm";
 
 export const ChatRoom: FC = () => {
   const { currentUser } = useAuth();
-  const { activePartnerId, activePartnerName, messages, isLoading } = useMessages();
+  const {
+    activePartnerId,
+    activePartnerName,
+    activePartnerAvatarUrl,
+    activePartnerDeleted,
+    messages,
+    isLoading,
+  } = useMessages();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -21,7 +29,18 @@ export const ChatRoom: FC = () => {
 
   return (
     <Stack gap={1}>
-      <h2 className="section-title">{decodeEscaped(activePartnerName)} さんとのメッセージ</h2>
+      <div className="chat-header">
+        <Avatar url={activePartnerAvatarUrl} name={activePartnerName ?? "?"} size={40} />
+        <h2 className="section-title">
+          {decodeEscaped(activePartnerName ?? "")} さんとのメッセージ
+          {activePartnerDeleted && "（退会済み）"}
+        </h2>
+      </div>
+      {activePartnerDeleted && (
+        <Text size="S" color="TEXT_GREY">
+          このユーザーは退会済みのため、メッセージは送れません(これまでのやり取りは閲覧できます)。
+        </Text>
+      )}
       <div className="chat-log" aria-live="polite">
         {isLoading && messages.length === 0 && <Loading />}
         {!isLoading && messages.length === 0 && (
@@ -38,7 +57,7 @@ export const ChatRoom: FC = () => {
         })}
         <div ref={endRef} />
       </div>
-      <MessageForm />
+      {!activePartnerDeleted && <MessageForm />}
     </Stack>
   );
 };

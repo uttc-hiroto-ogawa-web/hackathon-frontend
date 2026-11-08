@@ -30,12 +30,15 @@ export const SalesList: FC<Props> = ({ sales }) => {
             </Text>
             <Text size="S">{formatPrice(sale.price)}</Text>
             <Text size="S" color="TEXT_GREY">
-              購入者: {decodeEscaped(sale.buyer_name)} / {formatDateTime(sale.purchased_at)}
+              購入者: {decodeEscaped(sale.buyer_name)}
+              {sale.buyer_deleted && "（退会済み）"} / {formatDateTime(sale.purchased_at)}
             </Text>
             <Text size="S">配送先: {decodeEscaped(sale.shipping_address)}</Text>
-            <Text size="S">
-              <Link to={`/messages/${sale.buyer_id}?product=${sale.product_id}`}>購入者にメッセージ</Link>
-            </Text>
+            {!sale.buyer_deleted && (
+              <Text size="S">
+                <Link to={`/messages/${sale.buyer_id}?product=${sale.product_id}`}>購入者にメッセージ</Link>
+              </Text>
+            )}
           </div>
         </article>
       ))}

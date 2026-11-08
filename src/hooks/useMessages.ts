@@ -112,6 +112,16 @@ export const useMessages = () => {
   const activePartnerName =
     activeRoom?.partner_name ??
     (activePartnerId ? profiles[activePartnerId]?.username : undefined);
+  const activePartnerAvatarUrl = activeRoom
+    ? activeRoom.partner_avatar_url
+    : activePartnerId
+      ? profiles[activePartnerId]?.avatar_url
+      : undefined;
+  const activePartnerDeleted = activeRoom
+    ? Boolean(activeRoom.partner_deleted)
+    : activePartnerId
+      ? Boolean(profiles[activePartnerId]?.is_deleted)
+      : false;
   const messages = activePartnerId ? (messagesByPartner[activePartnerId] ?? []) : [];
 
   /** 送信する。成功なら true */
@@ -151,6 +161,8 @@ export const useMessages = () => {
     rooms,
     activePartnerId,
     activePartnerName,
+    activePartnerAvatarUrl,
+    activePartnerDeleted,
     messages,
     isLoading,
     isSending,

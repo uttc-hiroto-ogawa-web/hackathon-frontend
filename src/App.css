@@ -60,3 +60,7 @@
 .sale-item__body { flex: 1; min-width: 0; }
 .new-label { background: #c22; color: #fff; border-radius: 4px; padding: 0 6px; font-size: 0.75rem; margin-left: 6px; }
 .room-list__product { font-size: 0.75rem; color: #55514b; }
+
+.chat-header { display: flex; align-items: center; gap: 12px; }
+.chat-header .section-title { margin: 0; }
+.room-list__name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

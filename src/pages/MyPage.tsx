@@ -8,6 +8,7 @@ import { fetchMySales, markSalesSeen } from "../api/activityApi";
 import { mySalesAtom } from "../store/activityAtoms";
 import { ProductCard } from "../components/product/ProductCard";
 import { ProfileCard } from "../components/mypage/ProfileCard";
+import { DeleteAccountSection } from "../components/mypage/DeleteAccountSection";
 import { SalesList } from "../components/mypage/SalesList";
 import { Loading } from "../components/common/Loading";
 import { ScreenTitle } from "../components/common/ScreenTitle";
@@ -120,6 +121,8 @@ export const MyPage: FC = () => {
           ))}
         </div>
       )}
+
+      <DeleteAccountSection hasActiveListings={listedProducts.some((p) => p.status !== "sold")} />
     </Stack>
   );
 };

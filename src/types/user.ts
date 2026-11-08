@@ -16,6 +16,8 @@ export type PublicUser = {
   id: number;
   username: string;
   avatar_url?: string;
+  /** 退会済みのユーザー(プロフィール画像は公開されない) */
+  is_deleted?: boolean;
 };
 
 /** プロフィール更新(変更する項目だけ送る。画像は別API) */

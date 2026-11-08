@@ -34,6 +34,8 @@ import {
   fetchMe,
   loginUser,
   registerUser,
+  restoreUser,
+  deleteMyAccount,
   uploadAvatar,
   sendHeartbeat,
 } from "../api/userApi";
@@ -76,12 +78,65 @@ const isIdleExpired = (): boolean => {
   return last !== null && Date.now() - last > AUTO_LOGOUT_MS;
 };
 
+// ---- 「ログイン」か「新規登録」か(Googleのリダイレクトを跨いで保持する) ----
+// 新規登録の操作で、既に登録済み/退会済みのアカウントでサインインした場合に、
+// ログインさせずにエラー表示・復旧確認へ分岐するために使う。
+export type AuthIntent = "login" | "signup";
+const INTENT_KEY = "flea.authIntent";
+const INTENT_TTL_MS = 10 * 60 * 1000;
+
+const storeIntent = (intent: AuthIntent): void => {
+  try {
+    window.sessionStorage.setItem(INTENT_KEY, JSON.stringify({ intent, at: Date.now() }));
+  } catch {
+    /* 保存できない環境では、新規登録の操作でもログイン扱いになる(動作自体は継続できる) */
+  }
+};
+
+const clearIntent = (): void => {
+  try {
+    window.sessionStorage.removeItem(INTENT_KEY);
+  } catch {
+    /* 何もしない */
+  }
+};
+
+const readIntent = (): AuthIntent | null => {
+  try {
+    const raw = window.sessionStorage.getItem(INTENT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { intent?: string; at?: number };
+    if (typeof parsed.at !== "number" || Date.now() - parsed.at > INTENT_TTL_MS) return null;
+    return parsed.intent === "signup" || parsed.intent === "login" ? parsed.intent : null;
+  } catch {
+    return null;
+  }
+};
+
+const ALREADY_REGISTERED_MESSAGE =
+  "このアカウントは既に登録されています。ログインしてください。(プロフィールの変更は、ログイン後のマイページから行えます)";
+const DELETED_MESSAGE =
+  "このアカウントは退会済みです。復旧する場合は、新規登録の画面から操作してください。";
+
+/** アプリ独自の認証フローのエラー(Firebaseのエラーコードと同じ形式で扱う) */
+class AppAuthError extends Error {
+  code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
 const IDLE_MESSAGE = "一定時間操作がなかったため、自動的にログアウトしました。";
 
 /** Firebase Auth のエラーコードを画面向けメッセージにする。ユーザーが自分で閉じた場合は null */
 export const describeAuthError = (error: unknown): string | null => {
   const code = (error as { code?: string })?.code;
   switch (code) {
+    case "app/already-registered":
+      return ALREADY_REGISTERED_MESSAGE;
+    case "app/account-deleted":
+      return null; // 画面側で「以前のアカウントがあります」の確認を表示する
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
     case "auth/user-cancelled":
@@ -132,7 +187,14 @@ export type AuthContextValue = {
    * パスワードが違うなら auth/email-already-in-use で失敗する。
    */
   signUpWithEmail: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  /** intent: 「ログイン」画面からか「新規登録」画面からか。新規登録で登録済みのアカウントだった場合はエラーにする */
+  loginWithGoogle: (intent?: AuthIntent) => Promise<void>;
+  /** 退会済みのアカウントで新規登録しようとした状態(復旧するか選ばせる) */
+  pendingRestore: boolean;
+  restoreAccount: () => Promise<void>;
+  cancelRestore: () => Promise<void>;
+  /** 退会する(成功するとログアウトされる)。出品中の商品があると失敗する */
+  deleteAccount: () => Promise<void>;
   /** Firebaseにメール/パスワード認証が設定されていない状態(Googleだけで作られたアカウントなど) */
   needsPassword: boolean;
   /**
@@ -186,6 +248,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [needsRegistration, setNeedsRegistration] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [pendingRestore, setPendingRestore] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   // 「今のサインインは、ユーザーが今ログイン操作をした結果か(=true)、保存済みセッションの復元か(=false)」
@@ -199,6 +262,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     } finally {
       setCurrentUser(null);
       setNeedsRegistration(false);
+      setPendingRestore(false);
       setAuthError(message);
     }
   }, []);
@@ -210,12 +274,21 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
    */
   const bootstrap = useCallback(
     async (fresh: boolean) => {
+      // 新規登録の操作から来たサインインかどうか(Googleのリダイレクト後に判定する)
+      let intent: AuthIntent | null = null;
       try {
         if (!fresh && isIdleExpired()) {
           await forceLogout(IDLE_MESSAGE);
           return;
         }
+        intent = fresh ? readIntent() : null;
+        if (fresh) clearIntent();
         const profile = fresh ? await loginUser() : await fetchMe();
+        if (intent === "signup") {
+          // 新規登録の操作なのに、既にプロフィール登録済み: ログインさせず、エラーにする
+          await forceLogout(ALREADY_REGISTERED_MESSAGE);
+          return;
+        }
         writeLastActive();
         setCurrentUser(profile);
         setNeedsRegistration(false);
@@ -225,6 +298,15 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           // Googleで初めてログインした場合など。新規登録画面へ誘導する。
           setCurrentUser(null);
           setNeedsRegistration(true);
+        } else if (code === "ACCOUNT_DELETED") {
+          if (intent === "signup") {
+            // 新規登録の操作で、退会済みのアカウントだった: 復旧するか選ばせる(二重登録はさせない)
+            setCurrentUser(null);
+            setNeedsRegistration(false);
+            setPendingRestore(true);
+          } else {
+            await forceLogout(DELETED_MESSAGE);
+          }
         } else if (code === "SESSION_TIMEOUT") {
           await forceLogout(IDLE_MESSAGE);
         } else if (getApiErrorStatus(error) === 401) {
@@ -260,6 +342,9 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
         const result = await consumeRedirectResult();
         if (result?.user) {
           freshSignInRef.current = true;
+        } else {
+          // サインインせずに戻ってきた(キャンセルなど)場合、古い「新規登録」の印を残さない
+          clearIntent();
         }
       } catch (error) {
         console.error("リダイレクト認証の結果取得に失敗しました", error);
@@ -268,7 +353,13 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
             ? GoogleAuthProvider.credentialFromError(error as FirebaseError)
             : null;
         const email = (error as { customData?: { email?: string } })?.customData?.email;
-        if (credential && email) {
+        const intent = readIntent();
+        clearIntent();
+        if (credential && email && intent === "signup") {
+          // 新規登録の操作だが、同じメールアドレスのアカウントが既にある: 登録済みとしてエラーにする
+          // (Googleとの連携は、ログイン画面から行う)
+          setAuthError(ALREADY_REGISTERED_MESSAGE);
+        } else if (credential && email) {
           // 同じメールアドレスのメール/パスワードのアカウントが既にある。パスワードで本人確認して連携する。
           setPendingLinkState({ email, credential });
         } else {
@@ -284,6 +375,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           registeringRef.current = false;
           setCurrentUser(null);
           setNeedsRegistration(false);
+          setPendingRestore(false);
           setIsLoading(false);
           return;
         }
@@ -357,6 +449,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
 
   const login = useCallback(async (email: string, password: string) => {
     setAuthError(null);
+    clearIntent();
     freshSignInRef.current = true;
     try {
       await signInWithEmailAndPassword(firebaseAuth, email, password);
@@ -368,23 +461,48 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
 
   const signUpWithEmail = useCallback(async (email: string, password: string) => {
     setAuthError(null);
+    clearIntent();
     registeringRef.current = true;
     try {
       await createUserWithEmailAndPassword(firebaseAuth, email, password);
+      return; // 新しいFirebaseアカウント。続けて registerProfile でプロフィールを登録する
     } catch (error) {
-      if ((error as { code?: string })?.code === "auth/email-already-in-use") {
-        try {
-          // Firebaseにアカウントがある。「アカウントがあるか」の最終判断はプロフィール登録の有無
-          // (registerProfile)で行うため、まず本人であること(パスワード一致)を確認してサインインする。
-          await signInWithEmailAndPassword(firebaseAuth, email, password);
-          return;
-        } catch {
-          // パスワードが違う場合は、元の「既に使われているメールアドレス」エラーを返す
-        }
+      if ((error as { code?: string })?.code !== "auth/email-already-in-use") {
+        registeringRef.current = false;
+        throw error;
       }
+      // Firebaseにアカウントがある。まず本人であること(パスワード一致)を確認してサインインする。
+      try {
+        await signInWithEmailAndPassword(firebaseAuth, email, password);
+      } catch {
+        registeringRef.current = false;
+        throw error; // パスワードが違う場合は、元の「既に使われているメールアドレス」エラーを返す
+      }
+    }
+
+    // 「既にアカウントがあるか」は、プロフィール登録の有無で判断する。
+    try {
+      await loginUser();
+    } catch (error) {
+      const code = getApiErrorCode(error);
+      if (code === "USER_NOT_REGISTERED") {
+        // 以前に登録を途中でやめたアカウント(プロフィール未登録)。続きから登録できる。
+        return;
+      }
+      if (code === "ACCOUNT_DELETED") {
+        // 退会済みのアカウント。二重登録はさせず、復旧するか選ばせる。
+        registeringRef.current = false;
+        setPendingRestore(true);
+        throw new AppAuthError("app/account-deleted");
+      }
+      await signOut(firebaseAuth);
       registeringRef.current = false;
       throw error;
     }
+    // プロフィール登録済みのアカウントでの新規登録の操作: ログインさせずにエラーにする。
+    await signOut(firebaseAuth);
+    registeringRef.current = false;
+    throw new AppAuthError("app/already-registered");
   }, []);
 
   const updateCurrentUser = useCallback((user: User) => setCurrentUser(user), []);
@@ -426,8 +544,9 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
 
   // Google は signInWithRedirect(画面遷移型)。ページが一度離れるため、この関数の完了は待たない。
   // 戻ってきた後の処理は上の useEffect(getRedirectResult → onAuthStateChanged)が引き継ぐ。
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithGoogle = useCallback(async (intent: AuthIntent = "login") => {
     setAuthError(null);
+    storeIntent(intent);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     await signInWithRedirect(firebaseAuth, provider);
@@ -488,6 +607,27 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     await forceLogout(null);
   }, [forceLogout]);
 
+  const restoreAccount = useCallback(async () => {
+    const profile = await restoreUser();
+    writeLastActive();
+    setCurrentUser(profile);
+    setNeedsRegistration(false);
+    setPendingRestore(false);
+    registeringRef.current = false;
+  }, []);
+
+  const cancelRestore = useCallback(async () => {
+    await forceLogout(null);
+  }, [forceLogout]);
+
+  const deleteAccount = useCallback(async () => {
+    await deleteMyAccount();
+    // 退会できたら、ログアウトして理由を表示する(退会後はこのアカウントでログインできない)
+    await forceLogout(
+      "退会しました。ご利用ありがとうございました。同じアカウントで再度ご利用になる場合は、新規登録の画面から復旧できます。",
+    );
+  }, [forceLogout]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       currentUser,
@@ -499,6 +639,10 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       login,
       signUpWithEmail,
       loginWithGoogle,
+      pendingRestore,
+      restoreAccount,
+      cancelRestore,
+      deleteAccount,
       needsPassword: firebaseUser !== null && !hasPassword,
       setPassword,
       pendingLink: pendingLinkState ? { email: pendingLinkState.email } : null,
@@ -519,6 +663,10 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       login,
       signUpWithEmail,
       loginWithGoogle,
+      pendingRestore,
+      restoreAccount,
+      cancelRestore,
+      deleteAccount,
       hasPassword,
       setPassword,
       pendingLinkState,
