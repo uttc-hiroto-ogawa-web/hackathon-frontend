@@ -23,7 +23,7 @@ const normalizeForMatch = (s: string): string =>
   s
     .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
     .toLowerCase()
-    .replace(/[\s!-\/:-@[-`{-~、。・「」『』（）【】〔〕…！？＿－―〜]/g, "");
+    .replace(/[\s!-/:-@[-`{-~、。・「」『』（）【】〔〕…！？＿－―〜]/g, "");
 
 const NORMALIZED = PROHIBITED_KEYWORDS.map(normalizeForMatch);
 
