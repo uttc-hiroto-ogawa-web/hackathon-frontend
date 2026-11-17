@@ -19,6 +19,7 @@ import MessagesPage from "./pages/MessagesPage";
 import MyPage from "./pages/MyPage";
 import "./App.css";
 
+
 /** ログイン済み(アプリ登録済み)のユーザーだけが見られるページ */
 const PrivateRoute: FC<{ children: ReactElement }> = ({ children }) => {
   const { currentUser, needsRegistration, isLoading } = useAuth();
