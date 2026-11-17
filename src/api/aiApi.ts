@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, getApiErrorCode } from "./client";
 import type { AskQuestionRequest, GenerateDescriptionRequest } from "../types/ai";
 
 /**
@@ -41,4 +41,23 @@ export const analyzeImageCaption = async (
     { timeout: 60000 },
   );
   return data.analysis;
+};
+
+/**
+ * 商品名が禁止対象(薬物・危険物・人権侵害など)でないかをサーバーで確認する。
+ * 禁止対象なら { prohibited: true }。確認できなかった(通信・AIの障害)ときは { prohibited: false, unavailable: true }
+ * (最終的な審査は出品時にサーバーで必ず行うので、ここでは出品を止めない)。
+ */
+export const checkTitleAllowed = async (
+  title: string,
+): Promise<{ prohibited: boolean; unavailable?: boolean }> => {
+  try {
+    await apiClient.post("/api/ai/check-title", { title });
+    return { prohibited: false };
+  } catch (error) {
+    if (getApiErrorCode(error) === "PRODUCT_PROHIBITED") {
+      return { prohibited: true };
+    }
+    return { prohibited: false, unavailable: true };
+  }
 };

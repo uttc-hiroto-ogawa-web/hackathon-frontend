@@ -11,6 +11,10 @@ import {
 } from "smarthr-ui";
 import { useAI } from "../../hooks/useAI";
 import { useProductForm } from "../../hooks/useProducts";
+import { useTitleCheck } from "../../hooks/useTitleCheck";
+import { analyzeListingPrice } from "../../api/priceApi";
+import { PROHIBITED_MESSAGE } from "../../utils/prohibited";
+import { PriceDistribution } from "./PriceDistribution";
 import {
   CATEGORY_OPTIONS,
   CONDITION_OPTIONS,
@@ -26,10 +30,12 @@ export const ProductForm: FC = () => {
   const navigate = useNavigate();
   const { form, updateForm, setImage, resetForm, submitProductForm, isSubmitting, formError } =
     useProductForm();
+  const { prohibited: titleProhibited } = useTitleCheck(form.title);
   const { analyzeImage, isAnalyzing, analysisResult, analysisError } = useAI();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (titleProhibited) return; // 禁止対象の商品名は送信しない(サーバーでも必ず拒否される)
     const created = await submitProductForm();
     if (created) {
       resetForm();
@@ -64,6 +70,11 @@ export const ProductForm: FC = () => {
             onChange={(e) => updateForm({ title: e.target.value })}
           />
         </FormControl>
+        {titleProhibited && (
+          <ResponseMessage status="error" role="alert">
+            {PROHIBITED_MESSAGE}
+          </ResponseMessage>
+        )}
         <FormControl label="価格（円）（必須）" helpMessage="1〜10,000,000の整数">
           <Input
             name="price"
@@ -90,6 +101,13 @@ export const ProductForm: FC = () => {
             onChangeValue={(value) => updateForm({ condition: value as ProductCondition })}
           />
         </FormControl>
+
+        <PriceDistribution
+          buttonLabel="商品分布を確認する"
+          disabled={!form.image || form.title.trim() === "" || titleProhibited}
+          disabledReason="商品画像と商品名を入力すると確認できます。"
+          load={() => analyzeListingPrice(form.title.trim(), form.image as File)}
+        />
 
         <DescriptionGenerator />
 
@@ -121,7 +139,7 @@ export const ProductForm: FC = () => {
           {analysisResult && <ResponseMessage status="info">{analysisResult}</ResponseMessage>}
         </Stack>
 
-        <Button type="submit" variant="primary" wide loading={isSubmitting}>
+        <Button type="submit" variant="primary" wide loading={isSubmitting} disabled={titleProhibited}>
           出品する
         </Button>
       </Stack>

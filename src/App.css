@@ -64,3 +64,8 @@
 .chat-header { display: flex; align-items: center; gap: 12px; }
 .chat-header .section-title { margin: 0; }
 .room-list__name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.price-hist { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding-bottom: 18px; border-bottom: 1px solid #d6d3d0; }
+.price-hist__col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.price-hist__bar { width: 100%; background: #2f6fd1; border-radius: 3px 3px 0 0; min-height: 2px; }
+.price-hist__label { position: absolute; bottom: -18px; font-size: 10px; color: #6b6663; white-space: nowrap; overflow: hidden; max-width: 100%; }

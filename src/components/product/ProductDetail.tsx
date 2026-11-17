@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Button, Cluster, ResponseMessage, Stack, Text } from "smarthr-ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useCancelListing, useProducts } from "../../hooks/useProducts";
+import { fetchProductPriceDistribution } from "../../api/priceApi";
+import { PriceDistribution } from "./PriceDistribution";
 import { Avatar } from "../common/Avatar";
 import { resolveImageUrl } from "../../api/client";
 import {
@@ -83,6 +85,17 @@ export const ProductDetail: FC<Props> = ({ product }) => {
         <Text className="product-detail__description">
           {decodeEscaped(product.description)}
         </Text>
+
+        {currentUser ? (
+          <PriceDistribution
+            buttonLabel="インターネット上の価格分布を見る"
+            load={() => fetchProductPriceDistribution(product.id)}
+          />
+        ) : (
+          <Text size="S" color="TEXT_GREY">
+            ログインすると、インターネット上の価格分布を確認できます。
+          </Text>
+        )}
 
         <Cluster gap={1}>
           {!isOwner && !isSold && (
