@@ -17,6 +17,7 @@ import {
 } from "../api/messageApi";
 import { fetchPublicProfile } from "../api/userApi";
 import { getApiErrorMessage } from "../api/client";
+import type { Message } from "../types/message";
 import { fetchNotifications } from "../api/activityApi";
 import { notificationsAtom } from "../store/activityAtoms";
 import { useAuth } from "./useAuth";
@@ -122,7 +123,7 @@ export const useMessages = () => {
     : activePartnerId
       ? Boolean(profiles[activePartnerId]?.is_deleted)
       : false;
-  const messages = activePartnerId ? (messagesByPartner[activePartnerId] ?? []) : [];
+  const messages: Message[] = activePartnerId ? (messagesByPartner[activePartnerId] ?? []) : [];
 
   /** 送信する。成功なら true */
   const sendMessage = useCallback(

@@ -17,6 +17,7 @@ import {
   generateProductDescription,
 } from "../api/aiApi";
 import { getApiErrorMessage } from "../api/client";
+import type { QAEntry } from "../types/ai";
 
 export const useAI = () => {
   const [form, setForm] = useAtom(productFormAtom);
@@ -82,7 +83,10 @@ export const useAI = () => {
     } catch (error) {
       console.error(error);
       setAnalysisError(
-        getApiErrorMessage(error, "画像の分析に失敗しました。しばらくしてから再度お試しください。"),
+        getApiErrorMessage(
+          error,
+          "画像の分析に失敗しました。しばらくしてから再度お試しください。",
+        ),
       );
     } finally {
       setIsAnalyzing(false);
@@ -105,7 +109,10 @@ export const useAI = () => {
         });
         setQaHistory((prev) => ({
           ...prev,
-          [currentProductId]: [...(prev[currentProductId] ?? []), { question, answer }],
+          [currentProductId]: [
+            ...(prev[currentProductId] ?? []),
+            { question, answer },
+          ],
         }));
       } catch (error) {
         console.error(error);
@@ -122,7 +129,7 @@ export const useAI = () => {
     [currentProductId, setAskError, setIsAsking, setQaHistory],
   );
 
-  const qaHistoryForCurrentProduct = currentProductId
+  const qaHistoryForCurrentProduct: QAEntry[] = currentProductId
     ? (qaHistory[currentProductId] ?? [])
     : [];
 
