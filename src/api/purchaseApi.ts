@@ -1,5 +1,6 @@
 import { apiClient } from "./client";
 import type { Purchase, PurchaseListResponse } from "../types/purchase";
+import type { ListQuery } from "../types/search";
 
 export const createPurchase = async (
   productId: number,
@@ -12,9 +13,9 @@ export const createPurchase = async (
   return data;
 };
 
-export const fetchMyPurchases = async (): Promise<PurchaseListResponse> => {
+export const fetchMyPurchases = async (query: ListQuery = { limit: 50 }): Promise<PurchaseListResponse> => {
   const { data } = await apiClient.get<PurchaseListResponse>("/api/purchases/me", {
-    params: { limit: 50 },
+    params: query,
   });
   return data;
 };

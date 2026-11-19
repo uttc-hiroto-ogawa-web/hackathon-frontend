@@ -1,58 +1,22 @@
 import { FC, useState } from "react";
-import { Button, Cluster, FormControl, Input, Select, Stack } from "smarthr-ui";
+import { Stack } from "smarthr-ui";
 import { useMemo } from "react";
 import { useProductQuery } from "../hooks/useProducts";
 import { ProductList } from "../components/product/ProductList";
+import { ProductSearchForm } from "../components/search/ProductSearchForm";
 import { ScreenTitle } from "../components/common/ScreenTitle";
-import { CATEGORY_OPTIONS, type ProductCategory } from "../types/product";
-
-const categorySelect = [
-  { value: "", label: "すべて" },
-  ...CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
-];
+import { defaultSearchParams, type ProductSearchParams } from "../types/search";
 
 export const ProductPage: FC = () => {
-  const [keywordInput, setKeywordInput] = useState("");
-  const [keyword, setKeyword] = useState("");
-  const [category, setCategory] = useState<ProductCategory | "">("");
+  const [search, setSearch] = useState<ProductSearchParams>(defaultSearchParams);
 
-  const options = useMemo(
-    () => ({ keyword, category: category || undefined, pageSize: 8 }),
-    [keyword, category],
-  );
+  const options = useMemo(() => ({ search, pageSize: 8 }), [search]);
   useProductQuery(options);
 
   return (
     <Stack gap={1.5}>
       <ScreenTitle>商品一覧</ScreenTitle>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setKeyword(keywordInput.trim());
-        }}
-      >
-        <Cluster gap={1} align="end">
-          <FormControl label="キーワード">
-            <Input
-              name="keyword"
-              value={keywordInput}
-              maxLength={50}
-              onChange={(e) => setKeywordInput(e.target.value)}
-            />
-          </FormControl>
-          <FormControl label="カテゴリ">
-            <Select
-              name="category"
-              options={categorySelect}
-              value={category}
-              onChangeValue={(value) => setCategory(value as ProductCategory | "")}
-            />
-          </FormControl>
-          <Button type="submit" variant="primary">
-            検索
-          </Button>
-        </Cluster>
-      </form>
+      <ProductSearchForm value={search} onSearch={setSearch} />
       <ProductList />
     </Stack>
   );

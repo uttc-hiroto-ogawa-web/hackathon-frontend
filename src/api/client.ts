@@ -33,11 +33,36 @@ export const setSessionTimeoutHandler = (handler: (() => void) | null): void => 
   sessionTimeoutHandler = handler;
 };
 
+// サイト全体の503(アクセス集中など)を、App(503画面)へ通知する。
+let serviceUnavailableHandler: (() => void) | null = null;
+
+export const setServiceUnavailableHandler = (handler: (() => void) | null): void => {
+  serviceUnavailableHandler = handler;
+};
+
+/** 機能だけの503(AI・価格分布・動画・審査など)には、バックエンドが必ず code を付ける。 */
+export const CODE_SERVICE_OVERLOADED = "SERVICE_OVERLOADED";
+
+/**
+ * サイト全体の障害・混雑としての503か。
+ * - バックエンドが混雑で断ったとき(code: SERVICE_OVERLOADED)
+ * - Cloud Runやその手前の基盤が返した503(アプリのJSONではない=codeが無い)
+ * 「商品情報の取得失敗」のような機能ごとの503(codeあり: PRICE_UNAVAILABLE など)は含めない。
+ */
+export const isSiteWideUnavailable = (error: unknown): boolean => {
+  if (!axios.isAxiosError(error) || error.response?.status !== 503) return false;
+  const code = getApiErrorCode(error);
+  return code === undefined || code === CODE_SERVICE_OVERLOADED;
+};
+
 apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     if (getApiErrorCode(error) === "SESSION_TIMEOUT") {
       sessionTimeoutHandler?.();
+    }
+    if (isSiteWideUnavailable(error)) {
+      serviceUnavailableHandler?.();
     }
     return Promise.reject(error);
   },
@@ -47,7 +72,9 @@ type ApiErrorBody = { error?: string; code?: string; field?: string };
 
 const errorBody = (error: unknown): ApiErrorBody | undefined => {
   if (axios.isAxiosError(error)) {
-    return error.response?.data as ApiErrorBody | undefined;
+    const data: unknown = error.response?.data;
+    // JSONのオブジェクトだけを扱う(HTMLなどの文字列を返す基盤のエラーは「本文なし」とみなす)
+    return typeof data === "object" && data !== null ? (data as ApiErrorBody) : undefined;
   }
   return undefined;
 };

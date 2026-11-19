@@ -47,6 +47,8 @@ const mergeEntities = (
 
 type ProductQueryOptions = Partial<Omit<ProductFilter, "page">>;
 
+const searchKey = (options: ProductQueryOptions): string => JSON.stringify(options.search ?? null);
+
 /**
  * 一覧の取得条件(キーワード・カテゴリなど)をグローバルなフィルタに反映し、
  * バックエンド(Cloud Run上のGo API)から商品一覧を取得する。
@@ -62,9 +64,9 @@ export const useProductQuery = (options: ProductQueryOptions = {}) => {
 
   useEffect(() => {
     setFilter({ ...defaultProductFilter, ...options, page: 1 });
-    // options の各値が変化したときのみフィルタを更新する
+    // 検索条件(中身が同じなら再取得しない)・ページサイズが変化したときのみフィルタを更新する
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options.keyword, options.category, options.pageSize]);
+  }, [searchKey(options), options.pageSize]);
 
   const loadProducts = useCallback(async () => {
     // 連続入力(キーワード検索など)で古い応答が新しい結果を上書きしないよう、最新のリクエストだけ反映する
@@ -372,6 +374,9 @@ export const useProductForm = () => {
       if (prev.imagePreview) {
         URL.revokeObjectURL(prev.imagePreview);
       }
+      if (prev.videoClipUrl) {
+        URL.revokeObjectURL(prev.videoClipUrl);
+      }
       return initialProductFormState;
     });
     setFormError(null);
@@ -407,6 +412,14 @@ export const useProductForm = () => {
       return null;
     }
 
+    // 動画を選んだのに、AIでの短縮がまだなら出品できない(元の動画は出品に使われないため)
+    if (form.video && !form.videoClipUrl) {
+      setFormError(
+        "動画を付けるには「AIで動画を10秒に短縮」を押してください。動画なしで出品する場合は、動画を削除してください。",
+      );
+      return null;
+    }
+
     setIsSubmitting(true);
     try {
       const created = await createProductApi({
@@ -416,6 +429,7 @@ export const useProductForm = () => {
         condition: form.condition,
         description: form.description.trim(),
         image: form.image,
+        videoDraftId: form.video && form.videoClipUrl ? form.videoDraftId : null,
       });
       setEntities((prev) => ({ ...prev, [created.id]: created }));
       return created;

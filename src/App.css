@@ -69,3 +69,15 @@
 .price-hist__col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
 .price-hist__bar { width: 100%; background: #2f6fd1; border-radius: 3px 3px 0 0; min-height: 2px; }
 .price-hist__label { position: absolute; bottom: -18px; font-size: 10px; color: #6b6663; white-space: nowrap; overflow: hidden; max-width: 100%; }
+
+.search-form { background: #fff; border: 1px solid #d6d3d0; border-radius: 8px; padding: 12px; }
+.search-form__detail > summary { cursor: pointer; margin-bottom: 8px; color: #2f6fd1; }
+.search-form__conditions { border: 0; padding: 0; margin: 0; }
+.search-form__check { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; }
+.seller-header { display: flex; gap: 16px; align-items: center; }
+.product-card__date { font-size: 12px; color: #6b6663; }
+
+.service-unavailable { min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #f4f3f1; }
+.service-unavailable__code { font-size: 72px; margin: 0; color: #2f6fd1; line-height: 1; }
+
+.product-form__video, .product-detail__video { width: 100%; max-width: 480px; border-radius: 8px; background: #000; }

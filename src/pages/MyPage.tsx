@@ -1,16 +1,21 @@
-import { FC, useEffect, useState } from "react";
-import { Button, Cluster, ResponseMessage, Stack, Text } from "smarthr-ui";
+import { FC, ReactElement, useEffect, useState } from "react";
+import { Button, Cluster, ResponseMessage, Stack } from "smarthr-ui";
 import { useAtom } from "jotai";
 import { useAuth } from "../hooks/useAuth";
 import { useMyProducts } from "../hooks/useProducts";
 import { useNotifications } from "../hooks/useNotifications";
-import { fetchMySales, markSalesSeen } from "../api/activityApi";
+import { fetchMySales, fetchMySalesPage, markSalesSeen } from "../api/activityApi";
+import { fetchMyLikedProducts, fetchMyProducts } from "../api/productApi";
+import { fetchMyPurchases } from "../api/purchaseApi";
+import { SearchableList } from "../components/search/SearchableList";
+import type { PageFetcher } from "../types/search";
+import type { Product } from "../types/product";
+import type { Sale } from "../types/activity";
 import { mySalesAtom } from "../store/activityAtoms";
 import { ProductCard } from "../components/product/ProductCard";
 import { ProfileCard } from "../components/mypage/ProfileCard";
 import { DeleteAccountSection } from "../components/mypage/DeleteAccountSection";
 import { SalesList } from "../components/mypage/SalesList";
-import { Loading } from "../components/common/Loading";
 import { ScreenTitle } from "../components/common/ScreenTitle";
 import { decodeEscaped } from "../utils/format";
 
@@ -18,9 +23,10 @@ type Tab = "listed" | "sold" | "liked" | "purchased";
 
 export const MyPage: FC = () => {
   const { currentUser } = useAuth();
-  const { isLoading, listedProducts, likedProducts, purchasedProducts, cancelListing } = useMyProducts();
+  // 出品中の商品の有無(退会の可否の判断)と、出品の取り消しに使う。各タブの一覧は、検索条件つきで別に取得する
+  const { listedProducts, cancelListing } = useMyProducts();
   const { notifications, clearNewSales } = useNotifications();
-  const [sales, setSales] = useAtom(mySalesAtom);
+  const [, setSales] = useAtom(mySalesAtom);
   const [tab, setTab] = useState<Tab>("listed");
   const [cancelMessage, setCancelMessage] = useState<{ status: "success" | "error"; text: string } | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
@@ -47,7 +53,7 @@ export const MyPage: FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
-  const handleCancel = async (productId: number, title: string) => {
+  const handleCancel = async (productId: number, title: string, reload: () => Promise<void>) => {
     if (!window.confirm(`「${decodeEscaped(title)}」の出品を取り消します。この操作は元に戻せません。よろしいですか?`)) {
       return;
     }
@@ -60,6 +66,7 @@ export const MyPage: FC = () => {
         ? { status: "success", text: "出品を取り消しました。" }
         : { status: "error", text: result.message },
     );
+    if (result.ok) await reload();
   };
 
   const tabs: { id: Tab; label: string }[] = [
@@ -69,7 +76,28 @@ export const MyPage: FC = () => {
     { id: "purchased", label: "購入した商品" },
   ];
 
-  const items = tab === "listed" ? listedProducts : tab === "liked" ? likedProducts : purchasedProducts;
+  // 各タブの1ページ分の取得(検索条件はSearchableListが付ける)
+  const fetchListed: PageFetcher<Product> = (query) => fetchMyProducts(query);
+  const fetchLiked: PageFetcher<Product> = (query) => fetchMyLikedProducts(query);
+  const fetchPurchased: PageFetcher<Product> = async (query) => {
+    const result = await fetchMyPurchases(query);
+    return {
+      items: result.items.map((purchase) => purchase.product).filter((p): p is Product => Boolean(p)),
+      total: result.total,
+    };
+  };
+  const fetchSold: PageFetcher<Sale> = (query) => fetchMySalesPage(query);
+
+  const productGrid = (items: Product[], extra?: (product: Product) => ReactElement | null) => (
+    <div className="product-grid">
+      {items.map((product) => (
+        <Stack key={product.id} gap={0.5}>
+          <ProductCard product={product} showListedAt />
+          {extra?.(product)}
+        </Stack>
+      ))}
+    </div>
+  );
 
   return (
     <Stack gap={1.5}>
@@ -95,31 +123,45 @@ export const MyPage: FC = () => {
         </ResponseMessage>
       )}
 
-      {tab === "sold" ? (
-        <SalesList sales={sales} />
-      ) : isLoading ? (
-        <Loading />
-      ) : items.length === 0 ? (
-        <Text color="TEXT_GREY">該当する商品はありません。</Text>
-      ) : (
-        <div className="product-grid">
-          {items.map((product) => (
-            <Stack key={product.id} gap={0.5}>
-              <ProductCard product={product} />
-              {tab === "listed" && product.status !== "sold" && (
+      {/* タブごとに検索フォームと結果を持つ(key でタブ切り替え時に検索条件をリセットする) */}
+      {tab === "sold" && (
+        <SearchableList<Sale>
+          key="sold"
+          fetchPage={fetchSold}
+          emptyText="該当する売れた商品はありません。"
+          renderItems={(items) => <SalesList sales={items} />}
+        />
+      )}
+      {tab === "listed" && (
+        <SearchableList<Product>
+          key="listed"
+          fetchPage={fetchListed}
+          renderItems={(items, reload) =>
+            productGrid(items, (product) =>
+              product.status !== "sold" ? (
                 <Button
                   size="S"
                   variant="secondary"
                   loading={cancellingId === product.id}
                   disabled={cancellingId !== null}
-                  onClick={() => void handleCancel(product.id, product.title)}
+                  onClick={() => void handleCancel(product.id, product.title, reload)}
                 >
                   出品を取り消す
                 </Button>
-              )}
-            </Stack>
-          ))}
-        </div>
+              ) : null,
+            )
+          }
+        />
+      )}
+      {tab === "liked" && (
+        <SearchableList<Product> key="liked" fetchPage={fetchLiked} renderItems={(items) => productGrid(items)} />
+      )}
+      {tab === "purchased" && (
+        <SearchableList<Product>
+          key="purchased"
+          fetchPage={fetchPurchased}
+          renderItems={(items) => productGrid(items)}
+        />
       )}
 
       <DeleteAccountSection hasActiveListings={listedProducts.some((p) => p.status !== "sold")} />

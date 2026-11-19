@@ -1,6 +1,10 @@
-import { FC, ReactElement } from "react";
+import { FC, ReactElement, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ResponseMessage } from "smarthr-ui";
+import { useAtom } from "jotai";
+import { setServiceUnavailableHandler } from "./api/client";
+import { serviceUnavailableAtom } from "./store/systemAtoms";
+import { ServiceUnavailable } from "./components/common/ServiceUnavailable";
 import { useAuth } from "./hooks/useAuth";
 import { useLikeSync } from "./hooks/useProducts";
 import { useNotificationSync } from "./hooks/useNotifications";
@@ -17,8 +21,8 @@ import SellPage from "./pages/SellPage";
 import PurchasePage from "./pages/PurchasePage";
 import MessagesPage from "./pages/MessagesPage";
 import MyPage from "./pages/MyPage";
+import SellerPage from "./pages/SellerPage";
 import "./App.css";
-
 
 /** ログイン済み(アプリ登録済み)のユーザーだけが見られるページ */
 const PrivateRoute: FC<{ children: ReactElement }> = ({ children }) => {
@@ -48,6 +52,17 @@ const App: FC = () => {
   // ヘッダーのマーク(未読メッセージ・売れた商品)の同期
   useNotificationSync();
 
+  // サイト全体の503(アクセス集中など)になったら、サイト独自の503画面を全画面で表示する。
+  const [isUnavailable, setUnavailable] = useAtom(serviceUnavailableAtom);
+  useEffect(() => {
+    setServiceUnavailableHandler(() => setUnavailable(true));
+    return () => setServiceUnavailableHandler(null);
+  }, [setUnavailable]);
+
+  if (isUnavailable) {
+    return <ServiceUnavailable />;
+  }
+
   return (
     <div className="app">
       <Header />
@@ -65,6 +80,7 @@ const App: FC = () => {
           <Route path="/set-password" element={<SetPasswordPage />} />
           <Route path="/products" element={<ProductPage />} />
           <Route path="/products/:productId" element={<ProductDetailPage />} />
+          <Route path="/users/:userId" element={<SellerPage />} />
           <Route path="/sell" element={<PrivateRoute><SellPage /></PrivateRoute>} />
           <Route
             path="/purchase/:productId"

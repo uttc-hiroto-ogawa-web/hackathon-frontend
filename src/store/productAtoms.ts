@@ -4,18 +4,18 @@ import type {
   ProductCategory,
   ProductCondition,
 } from "../types/product";
+import { defaultSearchParams, type ProductSearchParams } from "../types/search";
 import type { Purchase } from "../types/purchase";
 
 export type ProductFilter = {
-  keyword: string;
-  category?: ProductCategory;
+  /** キーワード・除外キーワード・カテゴリ・価格/日時/状態の絞り込み・並べ替え */
+  search: ProductSearchParams;
   page: number;
   pageSize: number;
 };
 
 export const defaultProductFilter: ProductFilter = {
-  keyword: "",
-  category: undefined,
+  search: defaultSearchParams,
   page: 1,
   pageSize: 8,
 };
@@ -50,6 +50,14 @@ export type ProductFormState = {
   description: string;
   image: File | null;
   imagePreview: string | null;
+  /** 商品動画(任意)。元の動画はブラウザのメモリにだけあり、AIへの依頼のたびに送る(サーバーには保存されない) */
+  video: File | null;
+  /** AI短縮の作業ID。このフォームでの依頼回数(最初の1回+追加2回)をサーバーが数えるために保持する */
+  videoDraftId: string | null;
+  /** 短縮後の動画のプレビューURL(BlobのURL)。値があれば、短縮済みの動画を商品に付けて出品できる */
+  videoClipUrl: string | null;
+  /** AIへの依頼の残り回数。null は未依頼 */
+  videoAttemptsLeft: number | null;
 };
 
 export const initialProductFormState: ProductFormState = {
@@ -60,6 +68,10 @@ export const initialProductFormState: ProductFormState = {
   description: "",
   image: null,
   imagePreview: null,
+  video: null,
+  videoDraftId: null,
+  videoClipUrl: null,
+  videoAttemptsLeft: null,
 };
 
 // 出品フォームの入力内容をグローバルに保持する(フォームとAI生成コンポーネント間でpropsを使わない)
