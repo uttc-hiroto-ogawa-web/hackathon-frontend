@@ -13,7 +13,7 @@ type Props = {
   onChange: (field: keyof ProfileFormValues, value: string) => void;
 };
 
-/** 新規登録で入力するプロフィール項目(メール/パスワード登録・Google/Apple登録で共通) */
+/** 新規登録で入力するプロフィール項目(メール/パスワード登録・Google登録で共通) */
 export const ProfileFields: FC<Props> = ({ values, errors, onChange }) => (
   <>
     <FormControl
