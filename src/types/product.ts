@@ -40,6 +40,8 @@ export type Product = {
   /** "/api/products/:id/image" のような相対パス。表示には resolveImageUrl を通す */
   image_url: string;
   is_flagged: boolean;
+  /** AIで10秒に短縮した商品動画があるか。動画は商品詳細ページだけが読み込む */
+  has_video?: boolean;
   like_count: number;
   created_at: string;
 };
@@ -51,6 +53,8 @@ export type CreateProductPayload = {
   condition: ProductCondition;
   description: string;
   image: File | null;
+  /** AIで短縮した動画の下書きID(任意) */
+  videoDraftId?: string | null;
 };
 
 export type ProductListResponse = {
