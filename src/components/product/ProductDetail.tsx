@@ -1,10 +1,11 @@
 import { FC, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button, Cluster, ResponseMessage, Stack, Text } from "smarthr-ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useCancelListing, useProducts } from "../../hooks/useProducts";
 import { fetchProductPriceDistribution } from "../../api/priceApi";
 import { PriceDistribution } from "./PriceDistribution";
+import { productVideoUrl } from "../../api/videoApi";
 import { Avatar } from "../common/Avatar";
 import { resolveImageUrl } from "../../api/client";
 import {
@@ -75,13 +76,28 @@ export const ProductDetail: FC<Props> = ({ product }) => {
             出品日: {formatDate(product.created_at)}
           </Text>
         </Cluster>
+        {/* ユーザーアイコン・ユーザー名から、出品者の情報ページへ移動できる */}
         <Cluster gap={0.5} align="center">
-          <Avatar url={product.seller?.avatar_url} name={product.seller?.username ?? "?"} size={40} />
+          <Link to={`/users/${product.seller_id}`} aria-label="出品者の情報ページへ">
+            <Avatar url={product.seller?.avatar_url} name={product.seller?.username ?? "?"} size={40} />
+          </Link>
           <Text size="S" color="TEXT_GREY">
-            出品者: {decodeEscaped(product.seller?.username ?? "不明")}
+            出品者:{" "}
+            <Link to={`/users/${product.seller_id}`}>{decodeEscaped(product.seller?.username ?? "不明")}</Link>
             {product.seller?.is_deleted && "（退会済み）"} / ♥ {product.like_count}
           </Text>
         </Cluster>
+        {/* AIで10秒に短縮された商品動画。商品詳細ページを開いたときだけ読み込む(一覧には出ない) */}
+        {product.has_video && (
+          <video
+            className="product-detail__video"
+            src={productVideoUrl(product.id)}
+            controls
+            muted
+            playsInline
+            preload="metadata"
+          />
+        )}
         <Text className="product-detail__description">
           {decodeEscaped(product.description)}
         </Text>

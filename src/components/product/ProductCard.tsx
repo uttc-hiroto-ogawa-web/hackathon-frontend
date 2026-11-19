@@ -5,15 +5,19 @@ import { useAuth } from "../../hooks/useAuth";
 import { useProducts } from "../../hooks/useProducts";
 import { resolveImageUrl } from "../../api/client";
 import { categoryLabel, type Product } from "../../types/product";
-import { decodeEscaped, formatPrice } from "../../utils/format";
+import { decodeEscaped, formatDate, formatPrice } from "../../utils/format";
 
 type Props = {
   product: Product;
+  /** 出品日時を表示する(出品者ページなど) */
+  showListedAt?: boolean;
 };
 
-export const ProductCard: FC<Props> = ({ product }) => {
+export const ProductCard: FC<Props> = ({ product: fetched, showListedAt = false }) => {
   const { currentUser } = useAuth();
-  const { likedProductIds, toggleLike } = useProducts();
+  const { likedProductIds, toggleLike, getProductById } = useProducts();
+  // いいねを押したときの件数の増減は共有キャッシュに反映されるので、件数だけはそちらを使う
+  const product = { ...fetched, like_count: getProductById(fetched.id)?.like_count ?? fetched.like_count };
   const liked = likedProductIds.has(product.id);
   const isSold = product.status === "sold";
 
@@ -39,6 +43,7 @@ export const ProductCard: FC<Props> = ({ product }) => {
             {categoryLabel(product.category)}
           </Text>
           <Text weight="bold">{formatPrice(product.price)}</Text>
+          {showListedAt && <span className="product-card__date">出品日: {formatDate(product.created_at)}</span>}
         </Stack>
       </Link>
       <Cluster justify="space-between" align="center" className="product-card__footer">

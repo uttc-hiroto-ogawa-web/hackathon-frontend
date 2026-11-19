@@ -15,6 +15,7 @@ import { useTitleCheck } from "../../hooks/useTitleCheck";
 import { analyzeListingPrice } from "../../api/priceApi";
 import { PROHIBITED_MESSAGE } from "../../utils/prohibited";
 import { PriceDistribution } from "./PriceDistribution";
+import { VideoShortener } from "./VideoShortener";
 import {
   CATEGORY_OPTIONS,
   CONDITION_OPTIONS,
@@ -108,6 +109,8 @@ export const ProductForm: FC = () => {
           disabledReason="商品画像と商品名を入力すると確認できます。"
           load={() => analyzeListingPrice(form.title.trim(), form.image as File)}
         />
+
+        <VideoShortener titleProhibited={titleProhibited} />
 
         <DescriptionGenerator />
 
