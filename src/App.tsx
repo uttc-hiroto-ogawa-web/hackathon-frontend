@@ -22,6 +22,7 @@ import PurchasePage from "./pages/PurchasePage";
 import MessagesPage from "./pages/MessagesPage";
 import MyPage from "./pages/MyPage";
 import SellerPage from "./pages/SellerPage";
+import RankingPage from "./pages/RankingPage";
 import "./App.css";
 
 /** ログイン済み(アプリ登録済み)のユーザーだけが見られるページ */
@@ -81,6 +82,7 @@ const App: FC = () => {
           <Route path="/products" element={<ProductPage />} />
           <Route path="/products/:productId" element={<ProductDetailPage />} />
           <Route path="/users/:userId" element={<SellerPage />} />
+          <Route path="/rankings" element={<RankingPage />} />
           <Route path="/sell" element={<PrivateRoute><SellPage /></PrivateRoute>} />
           <Route
             path="/purchase/:productId"

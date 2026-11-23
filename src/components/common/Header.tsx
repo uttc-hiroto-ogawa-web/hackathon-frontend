@@ -28,6 +28,9 @@ export const Header: FC = () => {
           <Button variant="text" onClick={() => navigate("/products")}>
             商品一覧
           </Button>
+          <Button variant="text" onClick={() => navigate("/rankings")}>
+            ランキング
+          </Button>
           {currentUser ? (
             <>
               <Button variant="text" onClick={() => navigate("/sell")}>

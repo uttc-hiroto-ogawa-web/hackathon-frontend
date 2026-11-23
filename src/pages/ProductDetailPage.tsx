@@ -2,6 +2,7 @@ import { FC, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useSetAtom } from "jotai";
 import { Stack, Text } from "smarthr-ui";
+import { recordProductView } from "../api/rankingApi";
 import { useProductDetail } from "../hooks/useProducts";
 import { currentProductIdAtom } from "../store/productAtoms";
 import { useAuth } from "../hooks/useAuth";
@@ -21,6 +22,15 @@ export const ProductDetailPage: FC = () => {
     setCurrentProductId(validId ?? null);
     return () => setCurrentProductId(null);
   }, [validId, setCurrentProductId]);
+
+  // 商品ページを開いたことを記録する(アクセス数ランキング用)。ログイン中で、出品者本人でないときだけ。
+  // 失敗しても画面には影響させない。同じ人が同じ日に何度開いても、サーバー側で1件に数える。
+  const viewerId = currentUser?.id;
+  const sellerId = product?.seller_id;
+  useEffect(() => {
+    if (!validId || viewerId === undefined || sellerId === undefined || viewerId === sellerId) return;
+    recordProductView(validId).catch(() => undefined);
+  }, [validId, viewerId, sellerId]);
 
   if (!validId || notFound) {
     return <Text>商品が見つかりませんでした。</Text>;
