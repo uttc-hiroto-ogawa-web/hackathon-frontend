@@ -35,7 +35,7 @@ export const VideoShortener: FC<Props> = ({ titleProhibited }) => {
     <Stack gap={0.75}>
       <FormControl
         label="商品動画(任意)"
-        helpMessage={`30秒以内・50MB以下(MP4/MOV/WebM)。AIが商品の魅力が伝わる${CLIP_SECONDS}秒を切り取ります(切り取りのみで、明るさ・形などの加工はしません)。`}
+        helpMessage={`30秒以内・50MB以下・フルHD(1080p)以下(MP4/MOV/WebM)。AIが商品の魅力が伝わる${CLIP_SECONDS}秒を切り取ります(切り取りのみで、明るさ・形などの加工はしません)。`}
       >
         <input type="file" accept="video/mp4,video/quicktime,video/webm" onChange={handleChange} />
       </FormControl>
