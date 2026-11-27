@@ -9,6 +9,8 @@ export type User = {
   address: string;
   avatar_url?: string;
   created_at: string;
+  /** 管理者権限(なければ空)。管理画面の表示切り替えにだけ使う(サーバーは毎回確認する) */
+  admin_role?: "operator" | "viewer" | "";
 };
 
 /** 他ユーザーに公開される最小限の情報 */

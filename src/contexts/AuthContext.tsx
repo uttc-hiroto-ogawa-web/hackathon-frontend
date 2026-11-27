@@ -127,6 +127,10 @@ class AppAuthError extends Error {
   }
 }
 
+const SUSPENDED_MESSAGE =
+  "このアカウントは、運営により利用が停止されています。心当たりがない場合は、運営へお問い合わせください。";
+const WITHDRAWN_BY_ADMIN_MESSAGE =
+  "このアカウントは、運営により退会処理されています。ご利用いただけません。";
 const IDLE_MESSAGE = "一定時間操作がなかったため、自動的にログアウトしました。";
 
 /** Firebase Auth のエラーコードを画面向けメッセージにする。ユーザーが自分で閉じた場合は null */
@@ -307,6 +311,10 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           } else {
             await forceLogout(DELETED_MESSAGE);
           }
+        } else if (code === "ACCOUNT_SUSPENDED") {
+          await forceLogout(SUSPENDED_MESSAGE);
+        } else if (code === "ACCOUNT_WITHDRAWN_BY_ADMIN") {
+          await forceLogout(WITHDRAWN_BY_ADMIN_MESSAGE);
         } else if (code === "SESSION_TIMEOUT") {
           await forceLogout(IDLE_MESSAGE);
         } else if (getApiErrorStatus(error) === 401) {
@@ -418,7 +426,12 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       }
       if (now - lastHeartbeat > HEARTBEAT_INTERVAL_MS) {
         lastHeartbeat = now;
-        sendHeartbeat().catch(() => undefined);
+        sendHeartbeat().catch((error: unknown) => {
+          // 操作中に、運営からアカウントを停止・退会処理された場合は、すぐにログアウトさせる
+          const code = getApiErrorCode(error);
+          if (code === "ACCOUNT_SUSPENDED") void forceLogout(SUSPENDED_MESSAGE);
+          else if (code === "ACCOUNT_DELETED") void forceLogout(DELETED_MESSAGE);
+        });
       }
     };
     const checkIdle = () => {

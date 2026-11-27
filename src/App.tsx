@@ -1,9 +1,18 @@
 import { FC, ReactElement, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ResponseMessage } from "smarthr-ui";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { setServiceUnavailableHandler } from "./api/client";
-import { serviceUnavailableAtom } from "./store/systemAtoms";
+import { maintenanceAtom, serviceUnavailableAtom } from "./store/systemAtoms";
+import { MaintenancePage } from "./components/common/MaintenancePage";
+import { useMaintenanceSync } from "./hooks/useMaintenance";
+import { AdminLayout } from "./components/admin/AdminLayout";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminUserDetailPage from "./pages/admin/AdminUserDetailPage";
+import AdminLogsPage from "./pages/admin/AdminLogsPage";
+import AdminRolesPage from "./pages/admin/AdminRolesPage";
+import AdminNoticesPage from "./pages/admin/AdminNoticesPage";
+import AdminMaintenancePage from "./pages/admin/AdminMaintenancePage";
 import { ServiceUnavailable } from "./components/common/ServiceUnavailable";
 import { useAuth } from "./hooks/useAuth";
 import { useLikeSync } from "./hooks/useProducts";
@@ -53,6 +62,12 @@ const App: FC = () => {
   // ヘッダーのマーク(未読メッセージ・売れた商品)の同期
   useNotificationSync();
 
+  // メンテナンスモードの状態の同期(起動時・30秒ごと・APIが「メンテナンス中」と返したとき)
+  useMaintenanceSync();
+  const maintenance = useAtomValue(maintenanceAtom);
+  const location = useLocation();
+  const isAdminPath = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
+
   // サイト全体の503(アクセス集中など)になったら、サイト独自の503画面を全画面で表示する。
   const [isUnavailable, setUnavailable] = useAtom(serviceUnavailableAtom);
   useEffect(() => {
@@ -62,6 +77,11 @@ const App: FC = () => {
 
   if (isUnavailable) {
     return <ServiceUnavailable />;
+  }
+
+  // メンテナンス中は、一般の利用者には案内画面だけを表示する。管理画面(/admin)だけは、ログインして使える。
+  if (maintenance && !isAdminPath) {
+    return <MaintenancePage />;
   }
 
   return (
@@ -94,6 +114,14 @@ const App: FC = () => {
             element={<PrivateRoute><MessagesPage /></PrivateRoute>}
           />
           <Route path="/mypage" element={<PrivateRoute><MyPage /></PrivateRoute>} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminUsersPage />} />
+            <Route path="users/:userId" element={<AdminUserDetailPage />} />
+            <Route path="logs" element={<AdminLogsPage />} />
+            <Route path="notices" element={<AdminNoticesPage />} />
+            <Route path="roles" element={<AdminRolesPage />} />
+            <Route path="maintenance" element={<AdminMaintenancePage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </PasswordGate>

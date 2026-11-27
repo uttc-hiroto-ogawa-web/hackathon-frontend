@@ -9,6 +9,9 @@ export const Header: FC = () => {
   const navigate = useNavigate();
   const { notifications } = useNotifications();
 
+  // 新着メッセージと、運営からのお知らせは、同じマークで知らせる
+  const unreadTotal = notifications.unread_messages + (notifications.unread_notices ?? 0);
+
   const handleLogout = async () => {
     await logout();
     navigate("/login");
@@ -38,16 +41,21 @@ export const Header: FC = () => {
               </Button>
               <Button variant="text" onClick={() => navigate("/messages")}>
                 メッセージ
-                {notifications.unread_messages > 0 && (
+                {unreadTotal > 0 && (
                   <span
                     className="header-badge"
                     role="status"
-                    aria-label={`未読メッセージが${notifications.unread_messages}件あります`}
+                    aria-label={`未読のメッセージ・お知らせが${unreadTotal}件あります`}
                   >
-                    {notifications.unread_messages > 99 ? "99+" : notifications.unread_messages}
+                    {unreadTotal > 99 ? "99+" : unreadTotal}
                   </span>
                 )}
               </Button>
+              {currentUser.admin_role && (
+                <Button variant="text" onClick={() => navigate("/admin")}>
+                  管理画面
+                </Button>
+              )}
               <Button variant="text" onClick={() => navigate("/mypage")}>
                 マイページ
                 {notifications.new_sales > 0 && (

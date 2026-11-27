@@ -33,6 +33,15 @@ export const setSessionTimeoutHandler = (handler: (() => void) | null): void => 
   sessionTimeoutHandler = handler;
 };
 
+// メンテナンスモード(503 / MAINTENANCE_MODE)を、Appのメンテナンス画面へ通知する。
+let maintenanceHandler: (() => void) | null = null;
+
+export const setMaintenanceHandler = (handler: (() => void) | null): void => {
+  maintenanceHandler = handler;
+};
+
+export const CODE_MAINTENANCE_MODE = "MAINTENANCE_MODE";
+
 // サイト全体の503(アクセス集中など)を、App(503画面)へ通知する。
 let serviceUnavailableHandler: (() => void) | null = null;
 
@@ -60,6 +69,9 @@ apiClient.interceptors.response.use(
   (error: unknown) => {
     if (getApiErrorCode(error) === "SESSION_TIMEOUT") {
       sessionTimeoutHandler?.();
+    }
+    if (getApiErrorCode(error) === CODE_MAINTENANCE_MODE) {
+      maintenanceHandler?.();
     }
     if (isSiteWideUnavailable(error)) {
       serviceUnavailableHandler?.();

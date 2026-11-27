@@ -2,6 +2,8 @@
 export type Notifications = {
   unread_messages: number;
   new_sales: number;
+  /** 運営からのお知らせの未読数 */
+  unread_notices?: number;
 };
 
 /** 出品者向け「売れた商品」の1件(GET /api/me/sales)。配送先は出品者本人にだけ返る */
