@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from "axios";
 import { firebaseAuth } from "../firebase";
+import { clearAdminSession, getAdminSession } from "./adminSession";
 
 /** 末尾の / を除いたバックエンドのベースURL */
 export const apiBaseUrl = (process.env.REACT_APP_API_BASE_URL ?? "").replace(
@@ -23,6 +24,11 @@ apiClient.interceptors.request.use(async (config) => {
     const token = await user.getIdToken();
     config.headers.set("Authorization", `Bearer ${token}`);
   }
+  // 管理画面のAPIには、メール認証済みのセッションも付ける(他のAPIには付けない)
+  if ((config.url ?? "").startsWith("/api/admin/")) {
+    const session = getAdminSession();
+    if (session) config.headers.set("X-Admin-Session", session);
+  }
   return config;
 });
 
@@ -32,6 +38,17 @@ let sessionTimeoutHandler: (() => void) | null = null;
 export const setSessionTimeoutHandler = (handler: (() => void) | null): void => {
   sessionTimeoutHandler = handler;
 };
+
+// 管理画面のメール認証が必要(401 / ADMIN_MFA_REQUIRED: 未認証・無操作で失効・権限の変更など)を、管理画面へ通知する。
+let adminMfaHandler: (() => void) | null = null;
+
+export const setAdminMfaHandler = (handler: (() => void) | null): void => {
+  adminMfaHandler = handler;
+};
+
+export const CODE_ADMIN_MFA_REQUIRED = "ADMIN_MFA_REQUIRED";
+/** 重要な操作の直前に、パスワードの再入力(再ログイン)が必要なときのコード */
+export const CODE_REAUTH_REQUIRED = "REAUTH_REQUIRED";
 
 // メンテナンスモード(503 / MAINTENANCE_MODE)を、Appのメンテナンス画面へ通知する。
 let maintenanceHandler: (() => void) | null = null;
@@ -69,6 +86,10 @@ apiClient.interceptors.response.use(
   (error: unknown) => {
     if (getApiErrorCode(error) === "SESSION_TIMEOUT") {
       sessionTimeoutHandler?.();
+    }
+    if (getApiErrorCode(error) === CODE_ADMIN_MFA_REQUIRED) {
+      clearAdminSession();
+      adminMfaHandler?.();
     }
     if (getApiErrorCode(error) === CODE_MAINTENANCE_MODE) {
       maintenanceHandler?.();

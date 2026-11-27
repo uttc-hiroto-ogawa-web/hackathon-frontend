@@ -10,6 +10,7 @@ import {
 } from "../../types/admin";
 import { decodeEscaped, formatDateTime } from "../../utils/format";
 import { Loading } from "../common/Loading";
+import { useAdmin } from "./AdminLayout";
 import { ActivitySearchForm } from "./ActivitySearchForm";
 
 const PAGE_SIZE = 20;
@@ -32,13 +33,14 @@ const RevealMessageBox: FC<{ userId: number; row: ActivityRow }> = ({ userId, ro
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { runSensitive } = useAdmin();
   const messageId = Number(row.id.split(":")[1]);
 
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
-      const msg = await revealMessage(userId, messageId, reason);
+      const msg = await runSensitive(() => revealMessage(userId, messageId, reason));
       setContent(decodeEscaped(msg.content));
     } catch (e) {
       setError(getApiErrorMessage(e, "本文を取得できませんでした。"));

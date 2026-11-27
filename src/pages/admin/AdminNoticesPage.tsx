@@ -15,7 +15,7 @@ const TARGET_OPTIONS = [
 
 /** 運営からのお知らせの送信(管理運用者のみ)と、送信済みの一覧 */
 export const AdminNoticesPage: FC = () => {
-  const { canEdit } = useAdmin();
+  const { canEdit, runSensitive } = useAdmin();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [target, setTarget] = useState<"all" | "user">("all");
@@ -72,7 +72,9 @@ export const AdminNoticesPage: FC = () => {
     if (!window.confirm(`${where}にお知らせを送信します。送信後は取り消せません。よろしいですか?${sendEmail ? "\n(登録のメールアドレスにも送信します)" : ""}`)) return;
     setSending(true);
     try {
-      const r = await sendNotice({ title, body, target, user_id: picked?.id, send_email: sendEmail });
+      const r = await runSensitive(() =>
+        sendNotice({ title, body, target, user_id: picked?.id, send_email: sendEmail }),
+      );
       setNotice(`送信しました。(メール送信待ち: ${r.emails_queued}件)`);
       setTitle("");
       setBody("");

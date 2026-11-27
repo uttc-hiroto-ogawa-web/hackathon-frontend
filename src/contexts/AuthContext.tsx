@@ -18,12 +18,14 @@ import {
   getRedirectResult,
   linkWithCredential,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signInWithRedirect,
   signOut,
   updatePassword,
 } from "firebase/auth";
 import { firebaseAuth } from "../firebase";
+import { clearAdminSession } from "../api/adminSession";
 import {
   getApiErrorCode,
   getApiErrorMessage,
@@ -220,6 +222,11 @@ export type AuthContextValue = {
   /** サーバーからプロフィールを取り直す(登録失敗後の状態復旧用) */
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
+  /**
+   * 重要な操作の直前の再ログイン。パスワードを確かめ直し、最新のIDトークンを取り直す。
+   * (サーバーは、IDトークンの認証時刻が直近であることを確認する)パスワードが違えば例外。
+   */
+  reauthenticate: (password: string) => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -261,6 +268,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
   const registeringRef = useRef(false);
 
   const forceLogout = useCallback(async (message: string | null) => {
+    clearAdminSession(); // 管理画面のセッションも、この端末から消す
     try {
       await signOut(firebaseAuth);
     } finally {
@@ -582,6 +590,16 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     setHasPassword(hasPasswordProvider(user));
   }, []);
 
+  const reauthenticate = useCallback(async (password: string) => {
+    const user = firebaseAuth.currentUser;
+    if (!user || !user.email) {
+      throw new Error("not signed in");
+    }
+    // パスワードは、この関数の中だけで使い、保存しない
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+    await user.getIdToken(true);
+  }, []);
+
   const completeLinkWithPassword = useCallback(
     async (password: string) => {
       if (!pendingLinkState) {
@@ -665,6 +683,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       updateCurrentUser,
       refreshProfile,
       logout,
+      reauthenticate,
     }),
     [
       currentUser,
@@ -689,6 +708,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
       updateCurrentUser,
       refreshProfile,
       logout,
+      reauthenticate,
     ],
   );
 

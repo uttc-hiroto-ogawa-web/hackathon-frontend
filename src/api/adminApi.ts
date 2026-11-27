@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import { clearAdminSession, setAdminSession } from "./adminSession";
 import type {
   ActivityRow,
   ActivitySearchParams,
@@ -34,9 +35,43 @@ const normalize = <T>(data: Partial<PagedResult<T>>, page: number, limit: number
   limit: data.limit ?? limit,
 });
 
-export const fetchAdminMe = async (): Promise<{ user_id: number; role: AdminRole }> => {
-  const { data } = await apiClient.get<{ user_id: number; role: AdminRole }>("/api/admin/me");
+export type AdminMe = {
+  user_id: number;
+  role: AdminRole;
+  /** メールの認証コードの確認が済んでいるか(済んでいなければ、管理画面のAPIは使えない) */
+  mfa_verified: boolean;
+  /** コードの送り先(一部を伏せたメールアドレス) */
+  masked_email: string;
+  session_expires_at?: string | null;
+  /** 重要な操作の前に求めるパスワード再入力の有効期間(分) */
+  reauth_minutes: number;
+};
+
+export const fetchAdminMe = async (): Promise<AdminMe> => {
+  const { data } = await apiClient.get<AdminMe>("/api/admin/me");
   return data;
+};
+
+export type SendCodeResult = { masked_email: string; expires_in_sec: number; cooldown_in_sec: number };
+
+/** 登録のメールアドレスに、認証コードを送る */
+export const sendAdminCode = async (): Promise<SendCodeResult> => {
+  const { data } = await apiClient.post<SendCodeResult>("/api/admin/mfa/send");
+  return data;
+};
+
+/** 認証コードを確認し、管理画面のセッションを開始する */
+export const verifyAdminCode = async (code: string): Promise<void> => {
+  const { data } = await apiClient.post<{ token: string }>("/api/admin/mfa/verify", { code });
+  setAdminSession(data.token);
+};
+
+export const adminLogout = async (): Promise<void> => {
+  try {
+    await apiClient.post("/api/admin/mfa/logout");
+  } finally {
+    clearAdminSession();
+  }
 };
 
 export const searchAdminUsers = async (

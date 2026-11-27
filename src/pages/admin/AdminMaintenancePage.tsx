@@ -11,7 +11,7 @@ import type { MaintenanceState } from "../../types/admin";
 
 /** メンテナンスモードの強制切り替え(管理運用者のみ)。「保存」を押すまで反映されない */
 export const AdminMaintenancePage: FC = () => {
-  const { canEdit } = useAdmin();
+  const { canEdit, runSensitive } = useAdmin();
   const setMaintenance = useSetAtom(maintenanceAtom);
   const [saved, setSaved] = useState<MaintenanceState | null>(null);
   const [enabled, setEnabled] = useState(true);
@@ -41,7 +41,7 @@ export const AdminMaintenancePage: FC = () => {
     setSaving(true);
     setError(null);
     try {
-      const s = await saveMaintenance({ enabled, message });
+      const s = await runSensitive(() => saveMaintenance({ enabled, message }));
       setSaved(s);
       setMaintenance(s.enabled ? { message: s.message } : null);
       setNotice("保存しました。");

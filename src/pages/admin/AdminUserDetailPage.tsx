@@ -38,7 +38,7 @@ const ERROR_BY_CODE: Record<string, string> = {
 export const AdminUserDetailPage: FC = () => {
   const { userId } = useParams<{ userId: string }>();
   const id = Number(userId);
-  const { canEdit } = useAdmin();
+  const { canEdit, runSensitive } = useAdmin();
   const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -104,11 +104,13 @@ export const AdminUserDetailPage: FC = () => {
     setSaving(true);
     setSaveError(null);
     try {
-      const r = await updateAdminUser(user.id, {
-        status: status !== user.status ? status : undefined,
-        send_password_reset: sendReset || undefined,
-        reason,
-      });
+      const r = await runSensitive(() =>
+        updateAdminUser(user.id, {
+          status: status !== user.status ? status : undefined,
+          send_password_reset: sendReset || undefined,
+          reason,
+        }),
+      );
       setEditing(false);
       setNotice(r.password_reset_queued ? "保存しました。パスワード再設定のメールを送信待ちにしました。" : "保存しました。");
       await load();

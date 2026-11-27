@@ -26,7 +26,7 @@ const ERRORS: Record<string, string> = {
  * 変更は一覧に仮置きされ、「保存」を押すまで反映されない。
  */
 export const AdminRolesPage: FC = () => {
-  const { canEdit } = useAdmin();
+  const { canEdit, runSensitive } = useAdmin();
   const [admins, setAdmins] = useState<AdminEntry[]>([]);
   const [staged, setStaged] = useState<Staged>({});
   const [candidates, setCandidates] = useState<AdminUserRow[]>([]);
@@ -98,7 +98,9 @@ export const AdminRolesPage: FC = () => {
     setSaving(true);
     setError(null);
     try {
-      await saveAdminRoles(Object.entries(staged).map(([id, role]) => ({ user_id: Number(id), role })));
+      await runSensitive(() =>
+        saveAdminRoles(Object.entries(staged).map(([id, role]) => ({ user_id: Number(id), role }))),
+      );
       setStaged({});
       setCandidates([]);
       setKeyword("");
