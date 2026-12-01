@@ -16,7 +16,8 @@ import type { TranslationKind, TranslationOverview, TranslationRuleInput } from 
 
 // 入力の検証は利便性のため。最終的な検証は必ずサーバーで行われる(バックエンドと同じ上限)。
 // 画面への出力はReactが自動でエスケープする(dangerouslySetInnerHTMLは使わない)。
-const BAD_CHARS = /[\u0000-\u001f\u007f-\u009f​-‏ -‮⁠-⁯﻿]/;
+// eslint-disable-next-line no-control-regex
+const BAD_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/;
 const MAX_RULES = 2000;
 const MAX_PAGES = 100;
 const MAX_MANUAL_RUNES = 5000;
@@ -298,6 +299,7 @@ export const AdminTranslationPage: FC = () => {
     const b = runes(mTranslated.trim());
     if (a < 1 || a > MAX_MANUAL_RUNES) return `原文は1〜${MAX_MANUAL_RUNES}文字で入力してください。`;
     if (b < 1 || b > MAX_MANUAL_RUNES * 2) return `訳文は1〜${MAX_MANUAL_RUNES * 2}文字で入力してください。`;
+    // eslint-disable-next-line no-control-regex
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(mSource + mTranslated)) return "制御文字は使えません。";
     return null;
   })();
