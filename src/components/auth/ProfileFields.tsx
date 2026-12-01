@@ -1,11 +1,12 @@
 import { FC } from "react";
 import { FormControl, Input, Select } from "smarthr-ui";
 import {
-  AGE_OPTIONS,
+  ageOptions,
   MESSAGES,
   type ProfileFormErrors,
   type ProfileFormValues,
 } from "../../utils/validation";
+import { t, tm } from "../../i18n/t";
 
 type Props = {
   values: ProfileFormValues;
@@ -17,9 +18,9 @@ type Props = {
 export const ProfileFields: FC<Props> = ({ values, errors, onChange }) => (
   <>
     <FormControl
-      label="ユーザー名（必須）"
-      helpMessage={MESSAGES.username}
-      errorMessages={errors.username}
+      label={t("ユーザー名（必須）")}
+      helpMessage={tm(MESSAGES.username)}
+      errorMessages={tm(errors.username)}
     >
       <Input
         name="username"
@@ -31,7 +32,7 @@ export const ProfileFields: FC<Props> = ({ values, errors, onChange }) => (
         onChange={(e) => onChange("username", e.target.value)}
       />
     </FormControl>
-    <FormControl label="名前（必須）" errorMessages={errors.name}>
+    <FormControl label={t("名前（必須）")} errorMessages={tm(errors.name)}>
       <Input
         name="name"
         width="100%"
@@ -43,9 +44,9 @@ export const ProfileFields: FC<Props> = ({ values, errors, onChange }) => (
       />
     </FormControl>
     <FormControl
-      label="フリガナ（必須）"
-      helpMessage="全角カタカナで入力してください。"
-      errorMessages={errors.furigana}
+      label={t("フリガナ（必須）")}
+      helpMessage={t("全角カタカナで入力してください。")}
+      errorMessages={tm(errors.furigana)}
     >
       <Input
         name="furigana"
@@ -56,19 +57,19 @@ export const ProfileFields: FC<Props> = ({ values, errors, onChange }) => (
         onChange={(e) => onChange("furigana", e.target.value)}
       />
     </FormControl>
-    <FormControl label="年齢（必須）" errorMessages={errors.age}>
+    <FormControl label={t("年齢（必須）")} errorMessages={tm(errors.age)}>
       <Select
         name="age"
-        options={AGE_OPTIONS}
+        options={ageOptions()}
         value={values.age}
         error={Boolean(errors.age)}
         onChangeValue={(value) => onChange("age", value)}
       />
     </FormControl>
     <FormControl
-      label="住所（必須）"
-      helpMessage={MESSAGES.address}
-      errorMessages={errors.address}
+      label={t("住所（必須）")}
+      helpMessage={tm(MESSAGES.address)}
+      errorMessages={tm(errors.address)}
     >
       <Input
         name="address"

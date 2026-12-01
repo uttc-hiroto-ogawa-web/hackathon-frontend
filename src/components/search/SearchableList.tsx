@@ -4,6 +4,7 @@ import { usePagedList } from "../../hooks/usePagedList";
 import { defaultSearchParams, type PageFetcher, type ProductSearchParams } from "../../types/search";
 import { Loading } from "../common/Loading";
 import { ProductSearchForm } from "./ProductSearchForm";
+import { t, tm } from "../../i18n/t";
 
 type Props<T> = {
   /** 検索条件とページを受け取り、1ページ分を返す */
@@ -21,7 +22,7 @@ type Props<T> = {
 export const SearchableList = <T,>({
   fetchPage,
   renderItems,
-  emptyText = "該当する商品はありません。",
+  emptyText = t("該当する商品はありません。"),
   pageSize = 12,
 }: Props<T>) => {
   const [search, setSearch] = useState<ProductSearchParams>(defaultSearchParams);
@@ -36,7 +37,7 @@ export const SearchableList = <T,>({
       <ProductSearchForm value={search} onSearch={setSearch} />
       {error && (
         <ResponseMessage status="error" role="alert">
-          {error}
+          {tm(error)}
         </ResponseMessage>
       )}
       {isLoading && items.length === 0 ? (
@@ -45,21 +46,15 @@ export const SearchableList = <T,>({
         <Text color="TEXT_GREY">{emptyText}</Text>
       ) : (
         <>
-          <Text size="S" color="TEXT_GREY">
-            {total}件
-          </Text>
+          <Text size="S" color="TEXT_GREY">{t("{p0}件", total)}</Text>
           {renderItems(items, reload)}
           {totalPages > 1 && (
             <Cluster justify="center" align="center" gap={1}>
-              <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                前へ
-              </Button>
+              <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("前へ")}</Button>
               <Text>
                 {page} / {totalPages}
               </Text>
-              <Button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
-                次へ
-              </Button>
+              <Button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>{t("次へ")}</Button>
             </Cluster>
           )}
         </>

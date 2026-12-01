@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Button, ResponseMessage, Stack, Textarea } from "smarthr-ui";
 import { useMessages } from "../../hooks/useMessages";
 import { charLength } from "../../utils/validation";
+import { t, tm } from "../../i18n/t";
 
 const MAX_LENGTH = 1000;
 
@@ -28,7 +29,7 @@ export const MessageForm: FC = () => {
       <Stack gap={0.5}>
         {sendError && (
           <ResponseMessage status="error" role="alert">
-            {sendError}
+            {tm(sendError)}
           </ResponseMessage>
         )}
         <Textarea
@@ -38,11 +39,9 @@ export const MessageForm: FC = () => {
           maxLetters={MAX_LENGTH}
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          aria-label="メッセージ"
+          aria-label={t("メッセージ")}
         />
-        <Button type="submit" variant="primary" loading={isSending} disabled={content.trim().length === 0}>
-          送信
-        </Button>
+        <Button type="submit" variant="primary" loading={isSending} disabled={content.trim().length === 0}>{t("送信")}</Button>
       </Stack>
     </form>
   );

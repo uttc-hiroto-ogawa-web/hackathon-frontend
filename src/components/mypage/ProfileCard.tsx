@@ -4,7 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { deleteAvatar, updateMyProfile, uploadAvatar } from "../../api/userApi";
 import { getApiErrorCode, getApiErrorField, getApiErrorMessage } from "../../api/client";
 import {
-  AGE_OPTIONS,
+  ageOptions,
   MESSAGES,
   validateAvatarFile,
   validateEditableProfile,
@@ -12,6 +12,7 @@ import {
 } from "../../utils/validation";
 import { decodeEscaped } from "../../utils/format";
 import { Avatar } from "../common/Avatar";
+import { t, tm } from "../../i18n/t";
 
 /** マイページ上部: 登録済みプロフィールの表示と、プロフィール画像・ユーザー名・住所・年齢の変更 */
 export const ProfileCard: FC = () => {
@@ -54,14 +55,14 @@ export const ProfileCard: FC = () => {
       });
       updateCurrentUser(updated);
       setIsEditing(false);
-      setMessage({ status: "success", text: "プロフィールを更新しました。" });
+      setMessage({ status: "success", text: t("プロフィールを更新しました。") });
     } catch (error) {
       console.error(error);
       const field = getApiErrorField(error);
       if (getApiErrorCode(error) === "VALIDATION_ERROR" && field) {
-        setErrors({ [field]: getApiErrorMessage(error, "入力内容を確認してください。") });
+        setErrors({ [field]: getApiErrorMessage(error, t("入力内容を確認してください。")) });
       }
-      setMessage({ status: "error", text: getApiErrorMessage(error, "プロフィールを更新できませんでした。") });
+      setMessage({ status: "error", text: getApiErrorMessage(error, t("プロフィールを更新できませんでした。")) });
     } finally {
       setIsSaving(false);
     }
@@ -80,10 +81,10 @@ export const ProfileCard: FC = () => {
     setMessage(null);
     try {
       updateCurrentUser(await uploadAvatar(file));
-      setMessage({ status: "success", text: "プロフィール画像を更新しました。" });
+      setMessage({ status: "success", text: t("プロフィール画像を更新しました。") });
     } catch (error) {
       console.error(error);
-      setMessage({ status: "error", text: getApiErrorMessage(error, "プロフィール画像を更新できませんでした。") });
+      setMessage({ status: "error", text: getApiErrorMessage(error, t("プロフィール画像を更新できませんでした。")) });
     } finally {
       setIsUploading(false);
     }
@@ -94,17 +95,17 @@ export const ProfileCard: FC = () => {
     setMessage(null);
     try {
       updateCurrentUser(await deleteAvatar());
-      setMessage({ status: "success", text: "プロフィール画像を削除しました。" });
+      setMessage({ status: "success", text: t("プロフィール画像を削除しました。") });
     } catch (error) {
       console.error(error);
-      setMessage({ status: "error", text: getApiErrorMessage(error, "プロフィール画像を削除できませんでした。") });
+      setMessage({ status: "error", text: getApiErrorMessage(error, t("プロフィール画像を削除できませんでした。")) });
     } finally {
       setIsUploading(false);
     }
   };
 
   return (
-    <section className="profile-card" aria-label="プロフィール">
+    <section className="profile-card" aria-label={t("プロフィール")}>
       <Stack gap={1}>
         <div className="profile-card__head">
           <Avatar url={currentUser.avatar_url} name={currentUser.username} size={72} />
@@ -119,12 +120,10 @@ export const ProfileCard: FC = () => {
                 onChange={handleFile}
               />
               <Button size="S" loading={isUploading} onClick={() => fileRef.current?.click()}>
-                {currentUser.avatar_url ? "画像を変更" : "画像を登録"}
+                {currentUser.avatar_url ? t("画像を変更") : t("画像を登録")}
               </Button>
               {currentUser.avatar_url && (
-                <Button size="S" variant="secondary" disabled={isUploading} onClick={() => void handleRemoveAvatar()}>
-                  画像を削除
-                </Button>
+                <Button size="S" variant="secondary" disabled={isUploading} onClick={() => void handleRemoveAvatar()}>{t("画像を削除")}</Button>
               )}
             </Cluster>
           </Stack>
@@ -139,7 +138,7 @@ export const ProfileCard: FC = () => {
         {isEditing ? (
           <form onSubmit={handleSave} noValidate>
             <Stack gap={1}>
-              <FormControl label="ユーザー名" helpMessage={MESSAGES.username} errorMessages={errors.username}>
+              <FormControl label={t("ユーザー名")} helpMessage={tm(MESSAGES.username)} errorMessages={tm(errors.username)}>
                 <Input
                   name="username"
                   width="100%"
@@ -149,16 +148,16 @@ export const ProfileCard: FC = () => {
                   onChange={(e) => setValues((prev) => ({ ...prev, username: e.target.value }))}
                 />
               </FormControl>
-              <FormControl label="年齢" errorMessages={errors.age}>
+              <FormControl label={t("年齢")} errorMessages={tm(errors.age)}>
                 <Select
                   name="age"
-                  options={AGE_OPTIONS}
+                  options={ageOptions()}
                   value={values.age}
                   error={Boolean(errors.age)}
                   onChangeValue={(value) => setValues((prev) => ({ ...prev, age: value }))}
                 />
               </FormControl>
-              <FormControl label="住所" helpMessage={MESSAGES.address} errorMessages={errors.address}>
+              <FormControl label={t("住所")} helpMessage={tm(MESSAGES.address)} errorMessages={tm(errors.address)}>
                 <Input
                   name="address"
                   width="100%"
@@ -170,35 +169,29 @@ export const ProfileCard: FC = () => {
                 />
               </FormControl>
               <Cluster gap={0.5}>
-                <Button type="submit" variant="primary" loading={isSaving}>
-                  保存する
-                </Button>
-                <Button type="button" variant="secondary" disabled={isSaving} onClick={() => setIsEditing(false)}>
-                  キャンセル
-                </Button>
+                <Button type="submit" variant="primary" loading={isSaving}>{t("保存する")}</Button>
+                <Button type="button" variant="secondary" disabled={isSaving} onClick={() => setIsEditing(false)}>{t("キャンセル")}</Button>
               </Cluster>
             </Stack>
           </form>
         ) : (
           <>
             <dl className="profile-card__list">
-              <dt>ユーザー名</dt>
+              <dt>{t("ユーザー名")}</dt>
               <dd>{decodeEscaped(currentUser.username)}</dd>
-              <dt>名前</dt>
+              <dt>{t("名前")}</dt>
               <dd>{decodeEscaped(currentUser.name)}</dd>
-              <dt>フリガナ</dt>
+              <dt>{t("フリガナ")}</dt>
               <dd>{decodeEscaped(currentUser.furigana)}</dd>
-              <dt>年齢</dt>
-              <dd>{currentUser.age}歳</dd>
-              <dt>住所</dt>
+              <dt>{t("年齢")}</dt>
+              <dd>{t("{p0}歳", currentUser.age)}</dd>
+              <dt>{t("住所")}</dt>
               <dd>{decodeEscaped(currentUser.address)}</dd>
-              <dt>メールアドレス</dt>
+              <dt>{t("メールアドレス")}</dt>
               <dd>{currentUser.email}</dd>
             </dl>
             <div>
-              <Button size="S" onClick={startEdit}>
-                ユーザー名・住所・年齢を変更
-              </Button>
+              <Button size="S" onClick={startEdit}>{t("ユーザー名・住所・年齢を変更")}</Button>
             </div>
           </>
         )}

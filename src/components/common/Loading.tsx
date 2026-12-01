@@ -1,5 +1,6 @@
 import { FC } from "react";
 import { Center, Loader, Stack, Text } from "smarthr-ui";
+import { t } from "../../i18n/t";
 
 type LoadingProps = {
   text?: string;
@@ -7,7 +8,7 @@ type LoadingProps = {
 };
 
 export const Loading: FC<LoadingProps> = ({
-  text = "読み込み中です...",
+  text = t("読み込み中です..."),
   fullScreen = false,
 }) => {
   return (

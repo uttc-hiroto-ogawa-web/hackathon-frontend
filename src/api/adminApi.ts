@@ -10,10 +10,13 @@ import type {
   AdminUserRow,
   AdminUserSearchParams,
   MaintenanceState,
+  ManualTranslationInput,
   PagedResult,
   RevealedMessage,
   RoleChange,
   SendNoticePayload,
+  TranslationOverview,
+  TranslationRuleInput,
   UserChange,
   UserChangeResult,
   UserNotice,
@@ -201,4 +204,35 @@ export const markNoticeRead = async (id: number): Promise<void> => {
 
 export const markAllNoticesRead = async (): Promise<void> => {
   await apiClient.post("/api/me/notices/read");
+};
+
+// ---- 翻訳設定(Phase 15) ----
+export const fetchTranslation = async (): Promise<TranslationOverview> => {
+  const { data } = await apiClient.get<TranslationOverview>("/api/admin/translation");
+  return data;
+};
+
+export const saveTranslationRules = async (rules: TranslationRuleInput[]): Promise<TranslationOverview> => {
+  const { data } = await apiClient.put<TranslationOverview>("/api/admin/translation/rules", { rules });
+  return data;
+};
+
+export const saveTranslationPages = async (pages: string[]): Promise<TranslationOverview> => {
+  const { data } = await apiClient.put<TranslationOverview>("/api/admin/translation/pages", { pages });
+  return data;
+};
+
+export const saveManualTranslation = async (input: ManualTranslationInput): Promise<TranslationOverview> => {
+  const { data } = await apiClient.post<TranslationOverview>("/api/admin/translation/manual", input);
+  return data;
+};
+
+export const deleteManualTranslation = async (id: number): Promise<TranslationOverview> => {
+  const { data } = await apiClient.delete<TranslationOverview>(`/api/admin/translation/manual/${id}`);
+  return data;
+};
+
+export const resyncTranslation = async (): Promise<TranslationOverview> => {
+  const { data } = await apiClient.post<TranslationOverview>("/api/admin/translation/sync");
+  return data;
 };

@@ -3,6 +3,7 @@ import { useSetAtom } from "jotai";
 import { Button, Stack, Text } from "smarthr-ui";
 import { apiClient } from "../../api/client";
 import { serviceUnavailableAtom } from "../../store/systemAtoms";
+import { t } from "../../i18n/t";
 
 const RETRY_INTERVAL_MS = 20000;
 
@@ -36,17 +37,9 @@ export const ServiceUnavailable: FC = () => {
     <div className="service-unavailable" role="alert">
       <Stack gap={1.5} align="center">
         <h1 className="service-unavailable__code">503</h1>
-        <Text size="L" weight="bold">
-          ただいまアクセスが集中しています
-        </Text>
-        <Text>
-          サイトが混み合っているため、一時的にご利用いただけません。
-          <br />
-          しばらく待ってから、もう一度お試しください。(自動で状態を確認しています)
-        </Text>
-        <Button variant="primary" loading={isChecking} onClick={() => void check()}>
-          もう一度試す
-        </Button>
+        <Text size="L" weight="bold">{t("ただいまアクセスが集中しています")}</Text>
+        <Text>{t("サイトが混み合っているため、一時的にご利用いただけません。")}<br />{t("しばらく待ってから、もう一度お試しください。(自動で状態を確認しています)")}</Text>
+        <Button variant="primary" loading={isChecking} onClick={() => void check()}>{t("もう一度試す")}</Button>
       </Stack>
     </div>
   );

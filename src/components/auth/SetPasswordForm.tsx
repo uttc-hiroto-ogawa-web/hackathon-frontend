@@ -4,6 +4,7 @@ import { describeAuthError } from "../../contexts/AuthContext";
 import { useAuth } from "../../hooks/useAuth";
 import { validatePasswordField } from "../../utils/validation";
 import { PasswordFields } from "./PasswordFields";
+import { t, tm } from "../../i18n/t";
 
 /**
  * パスワード未設定のアカウント(Googleだけで作られたアカウントなど)向けのパスワード設定フォーム。
@@ -23,7 +24,7 @@ export const SetPasswordForm: FC = () => {
     setErrorMessage(null);
 
     const pwError = validatePasswordField(password);
-    const cfError = password !== confirm ? "パスワードが一致しません。" : undefined;
+    const cfError = password !== confirm ? t("パスワードが一致しません。") : undefined;
     setPasswordError(pwError ?? undefined);
     setConfirmError(cfError);
     if (pwError || cfError) return;
@@ -34,7 +35,7 @@ export const SetPasswordForm: FC = () => {
       await setPassword(password);
     } catch (error) {
       console.error(error);
-      setErrorMessage(describeAuthError(error) ?? "パスワードを設定できませんでした。");
+      setErrorMessage(describeAuthError(error) ?? t("パスワードを設定できませんでした。"));
     } finally {
       setIsSubmitting(false);
     }
@@ -43,17 +44,14 @@ export const SetPasswordForm: FC = () => {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <Stack gap={1.5}>
-        <Text>
-          ご利用にはパスワードの設定が必要です。設定すると、Googleでもメールアドレスとパスワードでもログインできます。
-        </Text>
+        <Text>{t("ご利用にはパスワードの設定が必要です。設定すると、Googleでもメールアドレスとパスワードでもログインできます。")}</Text>
         {errorMessage && (
           <ResponseMessage status="error" role="alert">
-            {errorMessage}
+            {tm(errorMessage)}
           </ResponseMessage>
         )}
-        <Fieldset legend="パスワードの設定" innerMargin={1}>
-          <Text size="S" color="TEXT_GREY">
-            メールアドレス: {firebaseUser?.email ?? "(取得できませんでした)"}
+        <Fieldset legend={t("パスワードの設定")} innerMargin={1}>
+          <Text size="S" color="TEXT_GREY">{t("メールアドレス:")}{" "}{firebaseUser?.email ?? t("(取得できませんでした)")}
           </Text>
           <PasswordFields
             password={password}
@@ -64,12 +62,8 @@ export const SetPasswordForm: FC = () => {
             onConfirmChange={setConfirm}
           />
         </Fieldset>
-        <Button type="submit" variant="primary" wide loading={isSubmitting}>
-          パスワードを設定する
-        </Button>
-        <Button type="button" variant="text" wide onClick={() => void logout()}>
-          ログアウト
-        </Button>
+        <Button type="submit" variant="primary" wide loading={isSubmitting}>{t("パスワードを設定する")}</Button>
+        <Button type="button" variant="text" wide onClick={() => void logout()}>{t("ログアウト")}</Button>
       </Stack>
     </form>
   );

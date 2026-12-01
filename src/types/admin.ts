@@ -199,3 +199,53 @@ export type UserNotice = {
 };
 
 export type PagedResult<T> = { items: T[]; total: number; page: number; limit: number };
+
+// ---- 翻訳設定(Phase 15) ----
+export type TranslationKind = "term" | "keep" | "hidden" | "instruction";
+
+export type TranslationRuleInput = {
+  kind: TranslationKind;
+  lang: string;
+  source: string;
+  target: string;
+};
+
+export type TranslationRuleRow = TranslationRuleInput & { id: number };
+
+export type ManualTranslationRow = {
+  id: number;
+  scope: string;
+  lang: string;
+  source_text: string;
+  translated_text: string;
+  updated_at: string;
+};
+
+export type TranslationSyncStatus = {
+  applicable: boolean;
+  ok: boolean;
+  synced_at?: string;
+  terms: Record<string, number>;
+  instructions: Record<string, number>;
+  style_skipped: boolean;
+  errors?: string[];
+};
+
+export type TranslationOverview = {
+  enabled: boolean;
+  style_enabled: boolean;
+  rules_version: number;
+  rules: TranslationRuleRow[];
+  pages: string[];
+  manual: ManualTranslationRow[];
+  manual_total: number;
+  sync: TranslationSyncStatus;
+  languages: { code: string; label: string }[];
+};
+
+export type ManualTranslationInput = {
+  scope: string;
+  lang: string;
+  source_text: string;
+  translated_text: string;
+};

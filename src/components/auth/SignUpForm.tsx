@@ -27,6 +27,7 @@ import {
 import { AvatarPicker } from "./AvatarPicker";
 import { ProfileFields } from "./ProfileFields";
 import { SocialAuthButtons } from "./SocialAuthButtons";
+import { t, tm } from "../../i18n/t";
 
 /** メールアドレス+パスワードでの新規登録(Googleは SocialAuthButtons → ProfileRegistrationForm) */
 export const SignUpForm: FC = () => {
@@ -54,7 +55,7 @@ export const SignUpForm: FC = () => {
     if (emailError) nextErrors.email = emailError;
     const passwordError = validatePasswordField(password);
     if (passwordError) nextErrors.password = passwordError;
-    if (password !== confirmPassword) nextErrors.confirm = "パスワードが一致しません。";
+    if (password !== confirmPassword) nextErrors.confirm = t("パスワードが一致しません。");
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       return;
@@ -71,7 +72,7 @@ export const SignUpForm: FC = () => {
         console.error(error);
         // 退会済みアカウントの場合は、画面が「復旧しますか?」の確認に切り替わるので、ここでは何も表示しない
         if ((error as { code?: string })?.code !== "app/account-deleted") {
-          setErrorMessage(describeAuthError(error) ?? "登録に失敗しました。");
+          setErrorMessage(describeAuthError(error) ?? t("登録に失敗しました。"));
         }
         return;
       }
@@ -89,12 +90,12 @@ export const SignUpForm: FC = () => {
         console.error(error);
         const field = getApiErrorField(error);
         if (getApiErrorCode(error) === "VALIDATION_ERROR" && field) {
-          setErrors({ [field]: getApiErrorMessage(error, "入力内容を確認してください。") });
+          setErrors({ [field]: getApiErrorMessage(error, t("入力内容を確認してください。")) });
         }
         setErrorMessage(
           getApiErrorMessage(
             error,
-            "プロフィールの登録に失敗しました。もう一度お試しください。",
+            t("プロフィールの登録に失敗しました。もう一度お試しください。"),
           ),
         );
         // Firebaseアカウントは作成済み。プロフィール入力だけをやり直せる画面へ切り替える。
@@ -103,7 +104,7 @@ export const SignUpForm: FC = () => {
     } catch (error) {
       console.error(error);
       setErrorMessage(
-        getApiErrorMessage(error, "登録に失敗しました。時間をおいて再度お試しください。"),
+        getApiErrorMessage(error, t("登録に失敗しました。時間をおいて再度お試しください。")),
       );
     } finally {
       setIsSubmitting(false);
@@ -119,11 +120,11 @@ export const SignUpForm: FC = () => {
               {errorMessage ?? authError}
             </ResponseMessage>
           )}
-          <Fieldset legend="アカウント情報" innerMargin={1}>
+          <Fieldset legend={t("アカウント情報")} innerMargin={1}>
             <FormControl
-              label="メールアドレス（必須）"
-              helpMessage={MESSAGES.email}
-              errorMessages={errors.email}
+              label={t("メールアドレス（必須）")}
+              helpMessage={tm(MESSAGES.email)}
+              errorMessages={tm(errors.email)}
             >
               <Input
                 name="email"
@@ -136,9 +137,9 @@ export const SignUpForm: FC = () => {
               />
             </FormControl>
             <FormControl
-              label="パスワード（必須）"
-              helpMessage={MESSAGES.password}
-              errorMessages={errors.password}
+              label={t("パスワード（必須）")}
+              helpMessage={tm(MESSAGES.password)}
+              errorMessages={tm(errors.password)}
             >
               <Input
                 name="password"
@@ -150,7 +151,7 @@ export const SignUpForm: FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </FormControl>
-            <FormControl label="パスワード（確認）（必須）" errorMessages={errors.confirm}>
+            <FormControl label={t("パスワード（確認）（必須）")} errorMessages={tm(errors.confirm)}>
               <Input
                 name="confirmPassword"
                 type="password"
@@ -162,17 +163,15 @@ export const SignUpForm: FC = () => {
               />
             </FormControl>
           </Fieldset>
-          <Fieldset legend="プロフィール" innerMargin={1}>
+          <Fieldset legend={t("プロフィール")} innerMargin={1}>
             <ProfileFields values={profile} errors={errors} onChange={handleProfileChange} />
             <AvatarPicker file={avatar} onChange={setAvatar} />
           </Fieldset>
-          <Button type="submit" variant="primary" wide loading={isSubmitting}>
-            登録する
-          </Button>
+          <Button type="submit" variant="primary" wide loading={isSubmitting}>{t("登録する")}</Button>
         </Stack>
       </form>
 
-      <Text className="auth-divider">または(Googleの場合も、パスワードとプロフィールを登録します)</Text>
+      <Text className="auth-divider">{t("または(Googleの場合も、パスワードとプロフィールを登録します)")}</Text>
 
       <SocialAuthButtons intent="signup" onError={setErrorMessage} />
     </Stack>

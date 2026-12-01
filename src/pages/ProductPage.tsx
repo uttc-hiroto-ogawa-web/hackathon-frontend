@@ -6,6 +6,7 @@ import { ProductList } from "../components/product/ProductList";
 import { ProductSearchForm } from "../components/search/ProductSearchForm";
 import { ScreenTitle } from "../components/common/ScreenTitle";
 import { defaultSearchParams, type ProductSearchParams } from "../types/search";
+import { t } from "../i18n/t";
 
 export const ProductPage: FC = () => {
   const [search, setSearch] = useState<ProductSearchParams>(defaultSearchParams);
@@ -15,7 +16,7 @@ export const ProductPage: FC = () => {
 
   return (
     <Stack gap={1.5}>
-      <ScreenTitle>商品一覧</ScreenTitle>
+      <ScreenTitle>{t("商品一覧")}</ScreenTitle>
       <ProductSearchForm value={search} onSearch={setSearch} />
       <ProductList />
     </Stack>

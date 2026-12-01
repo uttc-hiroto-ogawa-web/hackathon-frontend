@@ -8,6 +8,7 @@ import { RestoreAccountPrompt } from "../components/auth/RestoreAccountPrompt";
 import { ProfileRegistrationForm } from "../components/auth/ProfileRegistrationForm";
 import { Loading } from "../components/common/Loading";
 import { ScreenTitle } from "../components/common/ScreenTitle";
+import { t } from "../i18n/t";
 
 export const SignUpPage: FC = () => {
   const { currentUser, needsRegistration, isLoading, pendingLink, pendingRestore } = useAuth();
@@ -17,7 +18,7 @@ export const SignUpPage: FC = () => {
 
   return (
     <Stack gap={1.5} className="narrow-page">
-      <ScreenTitle>新規登録</ScreenTitle>
+      <ScreenTitle>{t("新規登録")}</ScreenTitle>
       {pendingRestore ? (
         <RestoreAccountPrompt />
       ) : pendingLink ? (

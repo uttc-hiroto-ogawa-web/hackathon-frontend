@@ -5,6 +5,7 @@ import { useAuth } from "../hooks/useAuth";
 import { SetPasswordForm } from "../components/auth/SetPasswordForm";
 import { Loading } from "../components/common/Loading";
 import { ScreenTitle } from "../components/common/ScreenTitle";
+import { t } from "../i18n/t";
 
 export const SetPasswordPage: FC = () => {
   const { currentUser, needsPassword, isLoading } = useAuth();
@@ -15,7 +16,7 @@ export const SetPasswordPage: FC = () => {
 
   return (
     <Stack gap={1.5} className="narrow-page">
-      <ScreenTitle>パスワードの設定</ScreenTitle>
+      <ScreenTitle>{t("パスワードの設定")}</ScreenTitle>
       <SetPasswordForm />
     </Stack>
   );

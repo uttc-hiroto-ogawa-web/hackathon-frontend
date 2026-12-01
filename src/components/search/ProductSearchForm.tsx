@@ -15,10 +15,12 @@ import {
   type SortOrder,
 } from "../../types/search";
 import { MAX_SEARCH_TERM_LENGTH, validateSearchParams, type SearchErrors } from "../../utils/search";
+import { t, tOptions } from "../../i18n/t";
 
-const categorySelect = [
-  { value: "", label: "すべて" },
-  ...CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+/** カテゴリの選択肢(表示名は、呼ぶたびに、いまの表示言語になる) */
+const categorySelect = () => [
+  { value: "", label: t("すべて") },
+  ...CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) })),
 ];
 
 type Props = {
@@ -83,7 +85,7 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
     <form onSubmit={handleSubmit} noValidate className="search-form">
       <Stack gap={1}>
         <Cluster gap={1} align="end">
-          <FormControl label="キーワード">
+          <FormControl label={t("キーワード")}>
             <Input
               name="keyword"
               value={draft.keyword}
@@ -91,18 +93,18 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
               onChange={(e) => update("keyword", e.target.value)}
             />
           </FormControl>
-          <FormControl label="除外キーワード(空白区切り)">
+          <FormControl label={t("除外キーワード(空白区切り)")}>
             <Input
               name="exclude"
               value={draft.exclude}
-              placeholder="例: 傷 汚れ"
+              placeholder={t("例: 傷 汚れ")}
               onChange={(e) => update("exclude", e.target.value)}
             />
           </FormControl>
-          <FormControl label="カテゴリ">
+          <FormControl label={t("カテゴリ")}>
             <Select
               name="category"
-              options={categorySelect}
+              options={categorySelect()}
               value={draft.category}
               onChangeValue={(v) => update("category", v as ProductCategory | "")}
             />
@@ -112,10 +114,10 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
         {fieldError("exclude")}
 
         <details className="search-form__detail" open={hasDetail}>
-          <summary>絞り込み・並べ替え</summary>
+          <summary>{t("絞り込み・並べ替え")}</summary>
           <Stack gap={1}>
             <Cluster gap={1} align="end">
-              <FormControl label="価格(下限・円)">
+              <FormControl label={t("価格(下限・円)")}>
                 <Input
                   name="minPrice"
                   inputMode="numeric"
@@ -123,7 +125,7 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
                   onChange={(e) => update("minPrice", e.target.value)}
                 />
               </FormControl>
-              <FormControl label="価格(上限・円)">
+              <FormControl label={t("価格(上限・円)")}>
                 <Input
                   name="maxPrice"
                   inputMode="numeric"
@@ -136,7 +138,7 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
             {fieldError("maxPrice")}
 
             <Cluster gap={1} align="end">
-              <FormControl label="出品日(から)">
+              <FormControl label={t("出品日(から)")}>
                 <Input
                   type="date"
                   name="listedFrom"
@@ -144,7 +146,7 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
                   onChange={(e) => update("listedFrom", e.target.value)}
                 />
               </FormControl>
-              <FormControl label="出品日(まで)">
+              <FormControl label={t("出品日(まで)")}>
                 <Input
                   type="date"
                   name="listedTo"
@@ -158,9 +160,7 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
 
             <fieldset className="search-form__conditions">
               <legend>
-                <Text size="S" weight="bold">
-                  商品の状態(複数選択可)
-                </Text>
+                <Text size="S" weight="bold">{t("商品の状態(複数選択可)")}</Text>
               </legend>
               <Cluster gap={1}>
                 {CONDITION_OPTIONS.map((option) => (
@@ -170,7 +170,7 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
                       checked={draft.conditions.includes(option.value)}
                       onChange={() => toggleCondition(option.value)}
                     />
-                    {option.label}
+                    {t(option.label)}
                   </label>
                 ))}
               </Cluster>
@@ -178,18 +178,18 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
             {fieldError("conditions")}
 
             <Cluster gap={1} align="end">
-              <FormControl label="並べ替え">
+              <FormControl label={t("並べ替え")}>
                 <Select
                   name="sort"
-                  options={SORT_OPTIONS}
+                  options={tOptions(SORT_OPTIONS)}
                   value={draft.sort}
                   onChangeValue={(v) => update("sort", v as SortKey)}
                 />
               </FormControl>
-              <FormControl label="順序">
+              <FormControl label={t("順序")}>
                 <Select
                   name="order"
-                  options={ORDER_OPTIONS}
+                  options={tOptions(ORDER_OPTIONS)}
                   value={draft.order}
                   onChangeValue={(v) => update("order", v as SortOrder)}
                 />
@@ -199,12 +199,8 @@ export const ProductSearchForm: FC<Props> = ({ value, onSearch }) => {
         </details>
 
         <Cluster gap={1}>
-          <Button type="submit" variant="primary">
-            検索
-          </Button>
-          <Button type="button" onClick={handleReset}>
-            条件をリセット
-          </Button>
+          <Button type="submit" variant="primary">{t("検索")}</Button>
+          <Button type="button" onClick={handleReset}>{t("条件をリセット")}</Button>
         </Cluster>
       </Stack>
     </form>

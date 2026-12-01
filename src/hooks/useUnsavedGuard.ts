@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useBlocker } from "react-router-dom";
+import { t } from "../i18n/t";
 
 export const UNSAVED_MESSAGE =
   "保存されていない変更があります。このページを離れると、変更は破棄されます。\nこのページを離れますか?";
@@ -15,7 +16,7 @@ export const useUnsavedGuard = (isDirty: boolean): void => {
 
   useEffect(() => {
     if (blocker.state !== "blocked") return;
-    if (window.confirm(UNSAVED_MESSAGE)) {
+    if (window.confirm(t(UNSAVED_MESSAGE))) {
       blocker.proceed();
     } else {
       blocker.reset();

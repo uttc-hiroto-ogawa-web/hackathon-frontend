@@ -2,6 +2,7 @@ import { FC } from "react";
 import { Button, ResponseMessage, Stack } from "smarthr-ui";
 import { useAI } from "../../hooks/useAI";
 import { useProductForm } from "../../hooks/useProducts";
+import { t, tm } from "../../i18n/t";
 
 /** 入力済みの商品名・カテゴリ・状態から、Geminiで商品説明を生成してフォームへ反映する */
 export const DescriptionGenerator: FC = () => {
@@ -15,12 +16,10 @@ export const DescriptionGenerator: FC = () => {
         loading={isGenerating}
         disabled={form.title.trim().length === 0}
         onClick={() => void generateDescription()}
-      >
-        AIで商品説明を生成
-      </Button>
+      >{t("AIで商品説明を生成")}</Button>
       {generationError && (
         <ResponseMessage status="error" role="alert">
-          {generationError}
+          {tm(generationError)}
         </ResponseMessage>
       )}
     </Stack>

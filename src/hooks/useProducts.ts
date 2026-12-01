@@ -33,6 +33,7 @@ import { getApiErrorCode, getApiErrorMessage } from "../api/client";
 import { useAuth } from "./useAuth";
 import { charLength, isValidPrice } from "../utils/validation";
 import type { Product } from "../types/product";
+import { t } from "../i18n/t";
 
 const mergeEntities = (
   prev: Record<number, Product>,
@@ -260,9 +261,9 @@ export const useCancelListing = () => {
           setEntities((prev) =>
             prev[productId] ? { ...prev, [productId]: { ...prev[productId], status: "sold" } } : prev,
           );
-          return { ok: false, message: "この商品はすでに購入されたため、取り消せません。" };
+          return { ok: false, message: t("この商品はすでに購入されたため、取り消せません。") };
         }
-        return { ok: false, message: getApiErrorMessage(error, "出品を取り消せませんでした。") };
+        return { ok: false, message: getApiErrorMessage(error, t("出品を取り消せませんでした。")) };
       }
       setListedIds((prev) => prev.filter((id) => id !== productId));
       setLikedIds((prev) => prev.filter((id) => id !== productId));
@@ -438,7 +439,7 @@ export const useProductForm = () => {
       setFormError(
         getApiErrorMessage(
           error,
-          "商品の出品に失敗しました。時間をおいて再度お試しください。",
+          t("商品の出品に失敗しました。時間をおいて再度お試しください。"),
         ),
       );
       return null;

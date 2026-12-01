@@ -12,6 +12,7 @@ import { describeAuthError } from "../../contexts/AuthContext";
 import { useAuth } from "../../hooks/useAuth";
 import { isValidEmail } from "../../utils/validation";
 import { SocialAuthButtons } from "./SocialAuthButtons";
+import { t, tm } from "../../i18n/t";
 
 export const LoginForm: FC = () => {
   const { login, authError, clearAuthError } = useAuth();
@@ -29,11 +30,11 @@ export const LoginForm: FC = () => {
     clearAuthError();
 
     if (!isValidEmail(email)) {
-      setErrorMessage("メールアドレスの形式が正しくありません。");
+      setErrorMessage(t("メールアドレスの形式が正しくありません。"));
       return;
     }
     if (password.length === 0) {
-      setErrorMessage("パスワードを入力してください。");
+      setErrorMessage(t("パスワードを入力してください。"));
       return;
     }
 
@@ -44,7 +45,7 @@ export const LoginForm: FC = () => {
     } catch (error) {
       console.error(error);
       setErrorMessage(
-        describeAuthError(error) ?? "ログインに失敗しました。",
+        describeAuthError(error) ?? t("ログインに失敗しました。"),
       );
     } finally {
       setIsSubmitting(false);
@@ -57,11 +58,11 @@ export const LoginForm: FC = () => {
         <Stack gap={1.5}>
           {shownError && (
             <ResponseMessage status="error" role="alert">
-              {shownError}
+              {tm(shownError)}
             </ResponseMessage>
           )}
-          <Fieldset legend="メールアドレスでログイン" innerMargin={1}>
-            <FormControl label="メールアドレス（必須）">
+          <Fieldset legend={t("メールアドレスでログイン")} innerMargin={1}>
+            <FormControl label={t("メールアドレス（必須）")}>
               <Input
                 name="email"
                 type="email"
@@ -71,7 +72,7 @@ export const LoginForm: FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </FormControl>
-            <FormControl label="パスワード（必須）">
+            <FormControl label={t("パスワード（必須）")}>
               <Input
                 name="password"
                 type="password"
@@ -82,13 +83,11 @@ export const LoginForm: FC = () => {
               />
             </FormControl>
           </Fieldset>
-          <Button type="submit" variant="primary" wide loading={isSubmitting}>
-            ログイン
-          </Button>
+          <Button type="submit" variant="primary" wide loading={isSubmitting}>{t("ログイン")}</Button>
         </Stack>
       </form>
 
-      <Text className="auth-divider">または</Text>
+      <Text className="auth-divider">{t("または")}</Text>
 
       <SocialAuthButtons onError={setErrorMessage} />
     </Stack>

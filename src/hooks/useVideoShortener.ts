@@ -3,6 +3,7 @@ import { getApiErrorCode, getApiErrorMessage } from "../api/client";
 import { fetchDraftClip, shortenVideo } from "../api/videoApi";
 import { useProductForm } from "./useProducts";
 import { validateVideoFile } from "../utils/video";
+import { t } from "../i18n/t";
 
 /** 出品フォームの商品動画: 選択・AIでの10秒への短縮・プレビュー・削除 */
 export const useVideoShortener = () => {
@@ -67,7 +68,7 @@ export const useVideoShortener = () => {
         revokeClip();
         updateForm({ videoDraftId: null, videoClipUrl: null, videoAttemptsLeft: null });
       }
-      setError(getApiErrorMessage(e, "動画を短縮できませんでした。時間をおいて、もう一度お試しください。"));
+      setError(getApiErrorMessage(e, t("動画を短縮できませんでした。時間をおいて、もう一度お試しください。")));
     } finally {
       setIsShortening(false);
     }

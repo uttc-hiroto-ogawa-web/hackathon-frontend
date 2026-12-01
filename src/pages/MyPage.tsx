@@ -18,6 +18,7 @@ import { DeleteAccountSection } from "../components/mypage/DeleteAccountSection"
 import { SalesList } from "../components/mypage/SalesList";
 import { ScreenTitle } from "../components/common/ScreenTitle";
 import { decodeEscaped } from "../utils/format";
+import { t, userString } from "../i18n/t";
 
 type Tab = "listed" | "sold" | "liked" | "purchased";
 
@@ -54,7 +55,7 @@ export const MyPage: FC = () => {
   }, [currentUser?.id]);
 
   const handleCancel = async (productId: number, title: string, reload: () => Promise<void>) => {
-    if (!window.confirm(`「${decodeEscaped(title)}」の出品を取り消します。この操作は元に戻せません。よろしいですか?`)) {
+    if (!window.confirm(t("「{p0}」の出品を取り消します。この操作は元に戻せません。よろしいですか?", userString(decodeEscaped(title))))) {
       return;
     }
     setCancellingId(productId);
@@ -63,17 +64,17 @@ export const MyPage: FC = () => {
     setCancellingId(null);
     setCancelMessage(
       result.ok
-        ? { status: "success", text: "出品を取り消しました。" }
+        ? { status: "success", text: t("出品を取り消しました。") }
         : { status: "error", text: result.message },
     );
     if (result.ok) await reload();
   };
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: "listed", label: "出品した商品" },
-    { id: "sold", label: `売れた商品${hadNewSales || notifications.new_sales > 0 ? "（新着あり）" : ""}` },
-    { id: "liked", label: "いいねした商品" },
-    { id: "purchased", label: "購入した商品" },
+    { id: "listed", label: t("出品した商品") },
+    { id: "sold", label: t("売れた商品{p0}", hadNewSales || notifications.new_sales > 0 ? t("（新着あり）") : "") },
+    { id: "liked", label: t("いいねした商品") },
+    { id: "purchased", label: t("購入した商品") },
   ];
 
   // 各タブの1ページ分の取得(検索条件はSearchableListが付ける)
@@ -101,18 +102,18 @@ export const MyPage: FC = () => {
 
   return (
     <Stack gap={1.5}>
-      <ScreenTitle>マイページ</ScreenTitle>
+      <ScreenTitle>{t("マイページ")}</ScreenTitle>
       <ProfileCard />
       <Cluster gap={0.5} role="tablist">
-        {tabs.map((t) => (
+        {tabs.map((item) => (
           <Button
-            key={t.id}
+            key={item.id}
             role="tab"
-            aria-selected={tab === t.id}
-            variant={tab === t.id ? "primary" : "secondary"}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === item.id}
+            variant={tab === item.id ? "primary" : "secondary"}
+            onClick={() => setTab(item.id)}
           >
-            {t.label}
+            {item.label}
           </Button>
         ))}
       </Cluster>
@@ -128,7 +129,7 @@ export const MyPage: FC = () => {
         <SearchableList<Sale>
           key="sold"
           fetchPage={fetchSold}
-          emptyText="該当する売れた商品はありません。"
+          emptyText={t("該当する売れた商品はありません。")}
           renderItems={(items) => <SalesList sales={items} />}
         />
       )}
@@ -145,9 +146,7 @@ export const MyPage: FC = () => {
                   loading={cancellingId === product.id}
                   disabled={cancellingId !== null}
                   onClick={() => void handleCancel(product.id, product.title, reload)}
-                >
-                  出品を取り消す
-                </Button>
+                >{t("出品を取り消す")}</Button>
               ) : null,
             )
           }

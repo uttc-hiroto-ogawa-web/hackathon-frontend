@@ -1,4 +1,5 @@
 import type { PublicUser } from "./user";
+import { t } from "../i18n/t";
 
 // 値はバックエンド(usecase/product_usecase.go)の許可リストと一致させる
 export const CATEGORY_OPTIONS = [
@@ -21,11 +22,16 @@ export type ProductCategory = (typeof CATEGORY_OPTIONS)[number]["value"];
 export type ProductCondition = (typeof CONDITION_OPTIONS)[number]["value"];
 export type ProductStatus = "on_sale" | "sold" | "hidden";
 
-export const categoryLabel = (value: string): string =>
-  CATEGORY_OPTIONS.find((o) => o.value === value)?.label ?? value;
+/** カテゴリ・商品の状態の表示名(いまの表示言語)。定義(CATEGORY_OPTIONS など)の label は日本語の原文。 */
+export const categoryLabel = (value: string): string => {
+  const found = CATEGORY_OPTIONS.find((o) => o.value === value);
+  return found ? t(found.label) : value;
+};
 
-export const conditionLabel = (value: string): string =>
-  CONDITION_OPTIONS.find((o) => o.value === value)?.label ?? value;
+export const conditionLabel = (value: string): string => {
+  const found = CONDITION_OPTIONS.find((o) => o.value === value);
+  return found ? t(found.label) : value;
+};
 
 export type Product = {
   id: number;

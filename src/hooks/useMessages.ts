@@ -21,6 +21,7 @@ import type { Message } from "../types/message";
 import { fetchNotifications } from "../api/activityApi";
 import { notificationsAtom } from "../store/activityAtoms";
 import { useAuth } from "./useAuth";
+import { t } from "../i18n/t";
 
 const POLL_INTERVAL_MS = 10 * 1000;
 
@@ -148,7 +149,7 @@ export const useMessages = () => {
       } catch (error) {
         console.error("メッセージの送信に失敗しました", error);
         setSendError(
-          getApiErrorMessage(error, "メッセージの送信に失敗しました。"),
+          getApiErrorMessage(error, t("メッセージの送信に失敗しました。")),
         );
         return false;
       } finally {

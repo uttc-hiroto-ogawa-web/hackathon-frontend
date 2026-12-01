@@ -1,6 +1,7 @@
 import axios, { AxiosInstance } from "axios";
 import { firebaseAuth } from "../firebase";
 import { clearAdminSession, getAdminSession } from "./adminSession";
+import { t } from "../i18n/t";
 
 /** 末尾の / を除いたバックエンドのベースURL */
 export const apiBaseUrl = (process.env.REACT_APP_API_BASE_URL ?? "").replace(
@@ -127,7 +128,7 @@ export const getApiErrorStatus = (error: unknown): number | undefined =>
 export const getApiErrorMessage = (error: unknown, fallback: string): string => {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return "サーバーに接続できません。ネットワークとAPIのURL設定をご確認ください。";
+      return t("サーバーに接続できません。ネットワークとAPIのURL設定をご確認ください。");
     }
     const body = errorBody(error);
     // 日本語を含むメッセージは、ユーザー向けに書かれたもの

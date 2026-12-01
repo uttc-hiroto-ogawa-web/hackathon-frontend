@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiErrorMessage } from "../api/client";
 import { toQueryParams } from "../utils/search";
 import type { PageFetcher, ProductSearchParams } from "../types/search";
+import { t } from "../i18n/t";
 
 /**
  * 検索条件つきの一覧(出品者ページ・マイページの各タブ)を、ページ単位で取得する。
@@ -48,7 +49,7 @@ export const usePagedList = <T,>(
       console.error("一覧の取得に失敗しました", e);
       setItems([]);
       setTotal(0);
-      setError(getApiErrorMessage(e, "一覧を取得できませんでした。時間をおいて再度お試しください。"));
+      setError(getApiErrorMessage(e, t("一覧を取得できませんでした。時間をおいて再度お試しください。")));
     } finally {
       if (current === seq.current) setIsLoading(false);
     }

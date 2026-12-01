@@ -18,6 +18,7 @@ import {
 } from "../api/aiApi";
 import { getApiErrorMessage } from "../api/client";
 import type { QAEntry } from "../types/ai";
+import { t } from "../i18n/t";
 
 export const useAI = () => {
   const [form, setForm] = useAtom(productFormAtom);
@@ -58,7 +59,7 @@ export const useAI = () => {
       setGenerationError(
         getApiErrorMessage(
           error,
-          "説明文の自動生成に失敗しました。しばらくしてから再度お試しください。",
+          t("説明文の自動生成に失敗しました。しばらくしてから再度お試しください。"),
         ),
       );
     } finally {
@@ -83,7 +84,7 @@ export const useAI = () => {
     } catch (error) {
       console.error(error);
       setAnalysisError(
-        getApiErrorMessage(error, "画像の分析に失敗しました。しばらくしてから再度お試しください。"),
+        getApiErrorMessage(error, t("画像の分析に失敗しました。しばらくしてから再度お試しください。")),
       );
     } finally {
       setIsAnalyzing(false);
@@ -113,7 +114,7 @@ export const useAI = () => {
         setAskError(
           getApiErrorMessage(
             error,
-            "質問応答の取得に失敗しました。しばらくしてから再度お試しください。",
+            t("質問応答の取得に失敗しました。しばらくしてから再度お試しください。"),
           ),
         );
       } finally {

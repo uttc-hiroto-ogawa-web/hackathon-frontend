@@ -1,5 +1,6 @@
 import type { ProductSearchParams, ListQuery } from "../types/search";
 import { CONDITION_OPTIONS } from "../types/product";
+import { getLocale, t } from "../i18n/t";
 
 // バックエンド(usecase/product_search.go)の検証と同じ値にする
 export const MAX_SEARCH_TERM_LENGTH = 50;
@@ -18,9 +19,9 @@ const splitExclude = (value: string): string[] =>
 const checkPrice = (value: string, label: string): string | undefined => {
   const trimmed = value.trim();
   if (trimmed === "") return undefined;
-  if (!/^[0-9]+$/.test(trimmed)) return `${label}は半角数字で入力してください。`;
+  if (!/^[0-9]+$/.test(trimmed)) return t("{p0}は半角数字で入力してください。", label);
   if (Number(trimmed) > MAX_SEARCH_PRICE) {
-    return `${label}は${MAX_SEARCH_PRICE.toLocaleString("ja-JP")}円以下で入力してください。`;
+    return t("{p0}は{p1}円以下で入力してください。", label, MAX_SEARCH_PRICE.toLocaleString(getLocale()));
   }
   return undefined;
 };
@@ -28,7 +29,7 @@ const checkPrice = (value: string, label: string): string | undefined => {
 const checkDate = (value: string, label: string): string | undefined => {
   if (value === "") return undefined;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
-    return `${label}はYYYY-MM-DDの形式で入力してください。`;
+    return t("{p0}はYYYY-MM-DDの形式で入力してください。", label);
   }
   return undefined;
 };
@@ -41,37 +42,37 @@ export const validateSearchParams = (p: ProductSearchParams): SearchErrors => {
   const errors: SearchErrors = {};
   const keyword = p.keyword.trim();
   if (Array.from(keyword).length > MAX_SEARCH_TERM_LENGTH) {
-    errors.keyword = `キーワードは${MAX_SEARCH_TERM_LENGTH}文字以内で入力してください。`;
+    errors.keyword = t("キーワードは{p0}文字以内で入力してください。", MAX_SEARCH_TERM_LENGTH);
   } else if (hasControlChar(keyword)) {
-    errors.keyword = "キーワードに使用できない文字が含まれています。";
+    errors.keyword = t("キーワードに使用できない文字が含まれています。");
   }
 
   const words = splitExclude(p.exclude.trim());
   if (words.some((w) => Array.from(w).length > MAX_SEARCH_TERM_LENGTH)) {
-    errors.exclude = `除外キーワードは1語${MAX_SEARCH_TERM_LENGTH}文字以内で入力してください。`;
+    errors.exclude = t("除外キーワードは1語{p0}文字以内で入力してください。", MAX_SEARCH_TERM_LENGTH);
   } else if (hasControlChar(p.exclude)) {
-    errors.exclude = "除外キーワードに使用できない文字が含まれています。";
+    errors.exclude = t("除外キーワードに使用できない文字が含まれています。");
   } else if (words.length > MAX_EXCLUDE_KEYWORDS) {
-    errors.exclude = `除外キーワードは${MAX_EXCLUDE_KEYWORDS}個までです。(空白で区切ります)`;
+    errors.exclude = t("除外キーワードは{p0}個までです。(空白で区切ります)", MAX_EXCLUDE_KEYWORDS);
   }
 
-  errors.minPrice = checkPrice(p.minPrice, "価格(下限)");
-  errors.maxPrice = checkPrice(p.maxPrice, "価格(上限)");
+  errors.minPrice = checkPrice(p.minPrice, t("価格(下限)"));
+  errors.maxPrice = checkPrice(p.maxPrice, t("価格(上限)"));
   if (!errors.minPrice && !errors.maxPrice && p.minPrice.trim() !== "" && p.maxPrice.trim() !== "") {
     if (Number(p.minPrice) > Number(p.maxPrice)) {
-      errors.maxPrice = "価格の上限は下限以上にしてください。";
+      errors.maxPrice = t("価格の上限は下限以上にしてください。");
     }
   }
 
-  errors.listedFrom = checkDate(p.listedFrom, "出品日(開始)");
-  errors.listedTo = checkDate(p.listedTo, "出品日(終了)");
+  errors.listedFrom = checkDate(p.listedFrom, t("出品日(開始)"));
+  errors.listedTo = checkDate(p.listedTo, t("出品日(終了)"));
   if (!errors.listedFrom && !errors.listedTo && p.listedFrom !== "" && p.listedTo !== "" && p.listedFrom > p.listedTo) {
-    errors.listedTo = "出品日の終了は開始以降にしてください。";
+    errors.listedTo = t("出品日の終了は開始以降にしてください。");
   }
 
   const allowed = new Set<string>(CONDITION_OPTIONS.map((o) => o.value));
   if (p.conditions.some((c) => !allowed.has(c))) {
-    errors.conditions = "商品の状態が不正です。";
+    errors.conditions = t("商品の状態が不正です。");
   }
 
   // 値が undefined の項目は取り除く

@@ -6,6 +6,7 @@ import { ProductCard } from "../components/product/ProductCard";
 import { Loading } from "../components/common/Loading";
 import { ScreenTitle } from "../components/common/ScreenTitle";
 import { RANKING_TABS, type RankingItem, type RankingType } from "../types/ranking";
+import { t, tm } from "../i18n/t";
 
 /**
  * 人気ランキング(上位30件)。未ログインでも見られる。
@@ -16,7 +17,7 @@ export const RankingPage: FC = () => {
   const [items, setItems] = useState<RankingItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const unit = RANKING_TABS.find((t) => t.id === tab)?.unit ?? "";
+  const unit = RANKING_TABS.find((item) => item.id === tab)?.unit ?? "";
 
   useEffect(() => {
     let isMounted = true;
@@ -30,7 +31,7 @@ export const RankingPage: FC = () => {
         console.error("ランキングの取得に失敗しました", e);
         if (isMounted) {
           setItems([]);
-          setError(getApiErrorMessage(e, "ランキングを取得できませんでした。時間をおいて再度お試しください。"));
+          setError(getApiErrorMessage(e, t("ランキングを取得できませんでした。時間をおいて再度お試しください。")));
         }
       })
       .finally(() => {
@@ -43,44 +44,40 @@ export const RankingPage: FC = () => {
 
   return (
     <Stack gap={1.5}>
-      <ScreenTitle>人気ランキング</ScreenTitle>
+      <ScreenTitle>{t("人気ランキング")}</ScreenTitle>
       <Cluster gap={0.5} role="tablist">
-        {RANKING_TABS.map((t) => (
+        {RANKING_TABS.map((item) => (
           <Button
-            key={t.id}
+            key={item.id}
             role="tab"
-            aria-selected={tab === t.id}
-            variant={tab === t.id ? "primary" : "secondary"}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === item.id}
+            variant={tab === item.id ? "primary" : "secondary"}
+            onClick={() => setTab(item.id)}
           >
-            {t.label}
+            {t(item.label)}
           </Button>
         ))}
       </Cluster>
-      <Text size="S" color="TEXT_GREY">
-        販売中の商品の上位30件です。出品者本人の操作は数えません。
-      </Text>
+      <Text size="S" color="TEXT_GREY">{t("販売中の商品の上位30件です。出品者本人の操作は数えません。")}</Text>
 
       {error && (
         <ResponseMessage status="error" role="alert">
-          {error}
+          {tm(error)}
         </ResponseMessage>
       )}
       {isLoading ? (
         <Loading />
       ) : items.length === 0 && !error ? (
-        <Text>まだランキングに載る商品がありません。</Text>
+        <Text>{t("まだランキングに載る商品がありません。")}</Text>
       ) : (
         <ol className="ranking-list">
           {items.map((item) => (
             <li key={item.product.id} className="ranking-item">
-              <span className={`ranking-item__rank${item.rank <= 3 ? " ranking-item__rank--top" : ""}`}>
-                {item.rank}位
-              </span>
+              <span className={`ranking-item__rank${item.rank <= 3 ? " ranking-item__rank--top" : ""}`}>{t("{p0}位", item.rank)}</span>
               <div className="ranking-item__card">
                 <ProductCard product={item.product} showListedAt />
                 <Text size="S" color="TEXT_GREY">
-                  {item.count} {unit}
+                  {item.count} {t(unit)}
                 </Text>
               </div>
             </li>

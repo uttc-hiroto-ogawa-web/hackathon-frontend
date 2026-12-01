@@ -1,3 +1,5 @@
+
+import { t } from "../i18n/t";
 // 入力バリデーション。バックエンド(backend/util/validation.go)と同じ規則。
 // フロントのチェックは利便性のため。最終的な検証は必ずサーバー側で行われる。
 
@@ -53,14 +55,17 @@ export const AGE_MAX = 150;
 export const isValidAge = (age: number): boolean =>
   Number.isInteger(age) && age >= AGE_MIN && age <= AGE_MAX;
 
-/** 年齢プルダウンの選択肢(先頭は未選択)。値は文字列で持つ */
-export const AGE_OPTIONS: { value: string; label: string }[] = [
-  { value: "", label: "選択してください" },
+/** 年齢プルダウンの選択肢(先頭は未選択)。値は文字列で持つ。表示名は、呼ぶたびに、いまの表示言語になる */
+export const ageOptions = (): { value: string; label: string }[] => [
+  { value: "", label: t("選択してください") },
   ...Array.from({ length: AGE_MAX - AGE_MIN + 1 }, (_, i) => {
     const age = String(AGE_MIN + i);
-    return { value: age, label: `${age}歳` };
+    return { value: age, label: t("{p0}歳", age) };
   }),
 ];
+
+/** 日本語表示での選択肢(テスト・値の確認用) */
+export const AGE_OPTIONS = ageOptions();
 
 export const isValidName = (value: string): boolean =>
   charLength(value) >= 1 &&
@@ -148,9 +153,9 @@ const AVATAR_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
 /** プロフィール画像として選んだファイルの確認。問題なければ undefined(最終判定はサーバーが中身で行う) */
 export const validateAvatarFile = (file: { type: string; size: number }): string | undefined => {
-  if (!AVATAR_TYPES.includes(file.type)) return "画像はJPEG/PNG/GIF/WebPのみ使用できます。";
-  if (file.size === 0) return "画像ファイルが空です。";
-  if (file.size > AVATAR_MAX_BYTES) return "画像は5MB以下にしてください。";
+  if (!AVATAR_TYPES.includes(file.type)) return t("画像はJPEG/PNG/GIF/WebPのみ使用できます。");
+  if (file.size === 0) return t("画像ファイルが空です。");
+  if (file.size > AVATAR_MAX_BYTES) return t("画像は5MB以下にしてください。");
   return undefined;
 };
 
@@ -158,7 +163,7 @@ export const validateAvatarFile = (file: { type: string; size: number }): string
 export const validateEditableProfile = (
   values: Pick<ProfileFormValues, "username" | "address" | "age">,
 ): ProfileFormErrors => {
-  const all = validateProfile({ ...emptyProfileValues, name: "x", furigana: "ア", ...values });
+  const all = validateProfile({ ...emptyProfileValues, name: "x", furigana: t("ア"), ...values });
   const errors: ProfileFormErrors = {};
   if (all.username) errors.username = all.username;
   if (all.address) errors.address = all.address;

@@ -6,6 +6,8 @@ import { useNotifications } from "../../hooks/useNotifications";
 import type { UserNotice } from "../../types/admin";
 import { decodeEscaped, formatDateTime } from "../../utils/format";
 import { Loading } from "../common/Loading";
+import { t, tm } from "../../i18n/t";
+import { UserText } from "../../i18n/react";
 
 const PAGE_SIZE = 20;
 
@@ -25,7 +27,7 @@ export const NoticeList: FC = () => {
       setTotal(r.total);
       setError(null);
     } catch (e) {
-      setError(getApiErrorMessage(e, "お知らせを取得できませんでした。"));
+      setError(getApiErrorMessage(e, t("お知らせを取得できませんでした。")));
     } finally {
       setIsLoading(false);
     }
@@ -49,7 +51,7 @@ export const NoticeList: FC = () => {
       setItems((prev) => prev.map((x) => ({ ...x, is_read: true })));
       await refresh();
     } catch (e) {
-      setError(getApiErrorMessage(e, "既読にできませんでした。"));
+      setError(getApiErrorMessage(e, t("既読にできませんでした。")));
     }
   };
 
@@ -61,15 +63,13 @@ export const NoticeList: FC = () => {
     <Stack gap={1}>
       {error && (
         <ResponseMessage status="error" role="alert">
-          {error}
+          {tm(error)}
         </ResponseMessage>
       )}
-      {items.length === 0 && !error && <Text color="TEXT_GREY">運営からのお知らせはありません。</Text>}
+      {items.length === 0 && !error && <Text color="TEXT_GREY">{t("運営からのお知らせはありません。")}</Text>}
       {hasUnread && (
         <div>
-          <Button size="S" onClick={() => void readAll()}>
-            すべて既読にする
-          </Button>
+          <Button size="S" onClick={() => void readAll()}>{t("すべて既読にする")}</Button>
         </div>
       )}
       <ul className="log-list">
@@ -77,33 +77,27 @@ export const NoticeList: FC = () => {
           <li key={n.id}>
             <details className="log-item" onToggle={(e) => open(n, (e.currentTarget as HTMLDetailsElement).open)}>
               <summary>
-                <span className="log-icon" role="img" aria-label="運営からのお知らせ">
+                <span className="log-icon" role="img" aria-label={t("運営からのお知らせ")}>
                   📢
                 </span>
                 <time className="log-time">{formatDateTime(n.created_at)}</time>
-                <span className="log-summary">{decodeEscaped(n.title)}</span>
+                <span className="log-summary"><UserText text={decodeEscaped(n.title)} /></span>
                 {!n.is_read && (
-                  <span className="header-badge" role="status" aria-label="未読">
-                    新着
-                  </span>
+                  <span className="header-badge" role="status" aria-label={t("未読")}>{t("新着")}</span>
                 )}
               </summary>
-              <p className="notice-body">{decodeEscaped(n.body)}</p>
+              <p className="notice-body"><UserText text={decodeEscaped(n.body)} /></p>
             </details>
           </li>
         ))}
       </ul>
       {totalPages > 1 && (
         <Cluster justify="center" align="center" gap={1}>
-          <Button size="S" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            前へ
-          </Button>
+          <Button size="S" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("前へ")}</Button>
           <Text>
             {page} / {totalPages}
           </Text>
-          <Button size="S" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
-            次へ
-          </Button>
+          <Button size="S" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>{t("次へ")}</Button>
         </Cluster>
       )}
     </Stack>

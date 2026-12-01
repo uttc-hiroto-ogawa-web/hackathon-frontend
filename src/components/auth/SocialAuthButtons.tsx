@@ -2,6 +2,7 @@ import { FC, useState } from "react";
 import { Button, Stack } from "smarthr-ui";
 import { describeAuthError, type AuthIntent } from "../../contexts/AuthContext";
 import { useAuth } from "../../hooks/useAuth";
+import { t } from "../../i18n/t";
 
 type Props = {
   // 呼び出し元のエラーメッセージ表示欄にエラーを渡すためのコールバック
@@ -35,9 +36,7 @@ export const SocialAuthButtons: FC<Props> = ({ onError, intent = "login" }) => {
 
   return (
     <Stack gap={0.5}>
-      <Button type="button" wide loading={isPending} onClick={handleGoogleLogin}>
-        Googleで続ける
-      </Button>
+      <Button type="button" wide loading={isPending} onClick={handleGoogleLogin}>{t("Googleで続ける")}</Button>
     </Stack>
   );
 };

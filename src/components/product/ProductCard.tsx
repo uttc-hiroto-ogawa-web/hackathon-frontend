@@ -6,6 +6,8 @@ import { useProducts } from "../../hooks/useProducts";
 import { resolveImageUrl } from "../../api/client";
 import { categoryLabel, type Product } from "../../types/product";
 import { decodeEscaped, formatDate, formatPrice } from "../../utils/format";
+import { t, userString } from "../../i18n/t";
+import { UserText } from "../../i18n/react";
 
 type Props = {
   product: Product;
@@ -29,7 +31,7 @@ export const ProductCard: FC<Props> = ({ product: fetched, showListedAt = false 
             <img
               className="product-card__image"
               src={resolveImageUrl(product.image_url)}
-              alt={decodeEscaped(product.title)}
+              alt={userString(decodeEscaped(product.title))}
               loading="lazy"
             />
           ) : (
@@ -38,12 +40,12 @@ export const ProductCard: FC<Props> = ({ product: fetched, showListedAt = false 
           {isSold && <span className="product-card__sold">SOLD</span>}
         </div>
         <Stack gap={0.25} className="product-card__body">
-          <Text weight="bold">{decodeEscaped(product.title)}</Text>
+          <Text weight="bold"><UserText text={decodeEscaped(product.title)} /></Text>
           <Text size="S" color="TEXT_GREY">
             {categoryLabel(product.category)}
           </Text>
           <Text weight="bold">{formatPrice(product.price)}</Text>
-          {showListedAt && <span className="product-card__date">出品日: {formatDate(product.created_at)}</span>}
+          {showListedAt && <span className="product-card__date">{t("出品日: {p0}", formatDate(product.created_at))}</span>}
         </Stack>
       </Link>
       <Cluster justify="space-between" align="center" className="product-card__footer">
@@ -57,7 +59,7 @@ export const ProductCard: FC<Props> = ({ product: fetched, showListedAt = false 
             aria-pressed={liked}
             onClick={() => void toggleLike(product.id)}
           >
-            {liked ? "いいね済み" : "いいね"}
+            {liked ? t("いいね済み") : t("いいね")}
           </Button>
         )}
       </Cluster>

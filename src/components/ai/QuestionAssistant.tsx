@@ -3,6 +3,8 @@ import { Button, FormControl, ResponseMessage, Stack, Text, Textarea } from "sma
 import { useAI } from "../../hooks/useAI";
 import { decodeEscaped } from "../../utils/format";
 import { charLength } from "../../utils/validation";
+import { t, tm } from "../../i18n/t";
+import { UserText } from "../../i18n/react";
 
 /** 商品についてAIに質問する(currentProductIdAtom は商品詳細ページが設定する) */
 export const QuestionAssistant: FC = () => {
@@ -19,10 +21,10 @@ export const QuestionAssistant: FC = () => {
 
   return (
     <Stack gap={1}>
-      <h3 className="section-title">AIに質問する</h3>
+      <h3 className="section-title">{t("AIに質問する")}</h3>
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap={0.5}>
-          <FormControl label="質問" helpMessage="500文字以内">
+          <FormControl label={t("質問")} helpMessage={t("500文字以内")}>
             <Textarea
               name="question"
               width="100%"
@@ -32,20 +34,18 @@ export const QuestionAssistant: FC = () => {
               onChange={(e) => setQuestion(e.target.value)}
             />
           </FormControl>
-          <Button type="submit" loading={isAsking} disabled={question.trim().length === 0}>
-            質問する
-          </Button>
+          <Button type="submit" loading={isAsking} disabled={question.trim().length === 0}>{t("質問する")}</Button>
         </Stack>
       </form>
       {askError && (
         <ResponseMessage status="error" role="alert">
-          {askError}
+          {tm(askError)}
         </ResponseMessage>
       )}
       {qaHistoryForCurrentProduct.map((entry, index) => (
         <div key={index} className="qa-entry">
           <Text weight="bold">Q. {entry.question}</Text>
-          <Text>A. {decodeEscaped(entry.answer)}</Text>
+          <Text>A. <UserText text={decodeEscaped(entry.answer)} /></Text>
         </div>
       ))}
     </Stack>

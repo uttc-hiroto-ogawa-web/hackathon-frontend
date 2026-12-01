@@ -1,6 +1,7 @@
 import { FC } from "react";
 import { resolveImageUrl } from "../../api/client";
 import { decodeEscaped } from "../../utils/format";
+import { t } from "../../i18n/t";
 
 type Props = {
   url?: string | null;
@@ -18,7 +19,7 @@ export const Avatar: FC<Props> = ({ url, name, size = 64 }) => {
         className="avatar"
         style={style}
         src={resolveImageUrl(url)}
-        alt={`${label}のプロフィール画像`}
+        alt={t("{p0}のプロフィール画像", label)}
         referrerPolicy="no-referrer"
       />
     );

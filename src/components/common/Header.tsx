@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button, Cluster } from "smarthr-ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useNotifications } from "../../hooks/useNotifications";
+import { LanguageSelect } from "../../i18n/react";
+import { t } from "../../i18n/t";
 
 export const Header: FC = () => {
   const { currentUser, firebaseUser, logout } = useAuth();
@@ -23,68 +25,50 @@ export const Header: FC = () => {
         <Link to="/" className="app-header__logo">
           <img
             src={`${process.env.PUBLIC_URL}/logo256.png`}
-            alt="次世代フリマ"
+            alt={t("次世代フリマ")}
             width={96}
           />
         </Link>
         <Cluster gap={1} align="center">
-          <Button variant="text" onClick={() => navigate("/products")}>
-            商品一覧
-          </Button>
-          <Button variant="text" onClick={() => navigate("/rankings")}>
-            ランキング
-          </Button>
+          {/* 使用言語(右上のプルダウン。既定は日本語) */}
+          <LanguageSelect />
+          <Button variant="text" onClick={() => navigate("/products")}>{t("商品一覧")}</Button>
+          <Button variant="text" onClick={() => navigate("/rankings")}>{t("ランキング")}</Button>
           {currentUser ? (
             <>
-              <Button variant="text" onClick={() => navigate("/sell")}>
-                出品する
-              </Button>
-              <Button variant="text" onClick={() => navigate("/messages")}>
-                メッセージ
-                {unreadTotal > 0 && (
+              <Button variant="text" onClick={() => navigate("/sell")}>{t("出品する")}</Button>
+              <Button variant="text" onClick={() => navigate("/messages")}>{t("メッセージ")}{unreadTotal > 0 && (
                   <span
                     className="header-badge"
                     role="status"
-                    aria-label={`未読のメッセージ・お知らせが${unreadTotal}件あります`}
+                    aria-label={t("未読のメッセージ・お知らせが{p0}件あります", unreadTotal)}
                   >
                     {unreadTotal > 99 ? "99+" : unreadTotal}
                   </span>
                 )}
               </Button>
               {currentUser.admin_role && (
-                <Button variant="text" onClick={() => navigate("/admin")}>
-                  管理画面
-                </Button>
+                <Button variant="text" onClick={() => navigate("/admin")}>{t("管理画面")}</Button>
               )}
-              <Button variant="text" onClick={() => navigate("/mypage")}>
-                マイページ
-                {notifications.new_sales > 0 && (
+              <Button variant="text" onClick={() => navigate("/mypage")}>{t("マイページ")}{notifications.new_sales > 0 && (
                   <span
                     className="header-badge"
                     role="status"
-                    aria-label={`新しく売れた商品が${notifications.new_sales}件あります`}
+                    aria-label={t("新しく売れた商品が{p0}件あります", notifications.new_sales)}
                   >
                     {notifications.new_sales > 99 ? "99+" : notifications.new_sales}
                   </span>
                 )}
               </Button>
-              <Button variant="secondary" onClick={handleLogout}>
-                ログアウト
-              </Button>
+              <Button variant="secondary" onClick={handleLogout}>{t("ログアウト")}</Button>
             </>
           ) : firebaseUser ? (
             // Firebaseにはサインイン済みだが、新規登録が未完了の状態
-            <Button variant="secondary" onClick={handleLogout}>
-              ログアウト
-            </Button>
+            <Button variant="secondary" onClick={handleLogout}>{t("ログアウト")}</Button>
           ) : (
             <>
-              <Button variant="text" onClick={() => navigate("/login")}>
-                ログイン
-              </Button>
-              <Button variant="primary" onClick={() => navigate("/signup")}>
-                新規登録
-              </Button>
+              <Button variant="text" onClick={() => navigate("/login")}>{t("ログイン")}</Button>
+              <Button variant="primary" onClick={() => navigate("/signup")}>{t("新規登録")}</Button>
             </>
           )}
         </Cluster>

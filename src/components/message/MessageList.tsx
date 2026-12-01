@@ -6,6 +6,8 @@ import { useMessages } from "../../hooks/useMessages";
 import { messageRoomsErrorAtom } from "../../store/messageAtoms";
 import { decodeEscaped, formatDateTime } from "../../utils/format";
 import { Avatar } from "../common/Avatar";
+import { t, tm, userString } from "../../i18n/t";
+import { UserText } from "../../i18n/react";
 
 /** 会話相手ごとのDM一覧 */
 export const MessageList: FC = () => {
@@ -13,10 +15,10 @@ export const MessageList: FC = () => {
   const loadError = useAtomValue(messageRoomsErrorAtom);
 
   if (loadError && rooms.length === 0) {
-    return <ResponseMessage status="error" role="alert">{loadError}</ResponseMessage>;
+    return <ResponseMessage status="error" role="alert">{tm(loadError)}</ResponseMessage>;
   }
   if (rooms.length === 0) {
-    return <Text color="TEXT_GREY">まだメッセージはありません。</Text>;
+    return <Text color="TEXT_GREY">{t("まだメッセージはありません。")}</Text>;
   }
 
   return (
@@ -32,13 +34,13 @@ export const MessageList: FC = () => {
             <span className="room-list__name">
               <Avatar url={room.partner_avatar_url} name={room.partner_name} size={32} />{" "}
               {decodeEscaped(room.partner_name)}
-              {room.partner_deleted && <span className="room-list__product">（退会済み）</span>}
+              {room.partner_deleted && <span className="room-list__product">{t("（退会済み）")}</span>}
               {room.unread_count > 0 && <span className="room-list__badge">{room.unread_count}</span>}
             </span>
             {room.product_title && (
-              <span className="room-list__product">商品: {decodeEscaped(room.product_title)}</span>
+              <span className="room-list__product">{t("商品: {p0}", userString(decodeEscaped(room.product_title)))}</span>
             )}
-            <span className="room-list__last">{decodeEscaped(room.last_message)}</span>
+            <span className="room-list__last"><UserText text={decodeEscaped(room.last_message)} /></span>
             <span className="room-list__time">{formatDateTime(room.last_message_at)}</span>
           </Link>
         </li>

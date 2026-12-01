@@ -4,6 +4,7 @@ import { Button, Cluster, Stack, Text } from "smarthr-ui";
 import { useProductQuery } from "../hooks/useProducts";
 import { ProductList } from "../components/product/ProductList";
 import { ScreenTitle } from "../components/common/ScreenTitle";
+import { t } from "../i18n/t";
 
 const HOME_OPTIONS = { pageSize: 8 };
 
@@ -13,15 +14,13 @@ export const HomePage: FC = () => {
 
   return (
     <Stack gap={2}>
-      <ScreenTitle>次世代フリマへようこそ</ScreenTitle>
-      <Text>不要なものを出品して、欲しいものを見つけよう。AIが出品をサポートします。</Text>
+      <ScreenTitle>{t("次世代フリマへようこそ")}</ScreenTitle>
+      <Text>{t("不要なものを出品して、欲しいものを見つけよう。AIが出品をサポートします。")}</Text>
       <Cluster gap={1}>
-        <Button variant="primary" onClick={() => navigate("/products")}>
-          商品を探す
-        </Button>
-        <Button onClick={() => navigate("/sell")}>出品する</Button>
+        <Button variant="primary" onClick={() => navigate("/products")}>{t("商品を探す")}</Button>
+        <Button onClick={() => navigate("/sell")}>{t("出品する")}</Button>
       </Cluster>
-      <h2 className="section-title">新着商品</h2>
+      <h2 className="section-title">{t("新着商品")}</h2>
       <ProductList />
     </Stack>
   );

@@ -13,6 +13,7 @@ import AdminLogsPage from "./pages/admin/AdminLogsPage";
 import AdminRolesPage from "./pages/admin/AdminRolesPage";
 import AdminNoticesPage from "./pages/admin/AdminNoticesPage";
 import AdminMaintenancePage from "./pages/admin/AdminMaintenancePage";
+import AdminTranslationPage from "./pages/admin/AdminTranslationPage";
 import { ServiceUnavailable } from "./components/common/ServiceUnavailable";
 import { useAuth } from "./hooks/useAuth";
 import { useLikeSync } from "./hooks/useProducts";
@@ -33,6 +34,7 @@ import MyPage from "./pages/MyPage";
 import SellerPage from "./pages/SellerPage";
 import RankingPage from "./pages/RankingPage";
 import "./App.css";
+import { tm } from "./i18n/t";
 
 /** ログイン済み(アプリ登録済み)のユーザーだけが見られるページ */
 const PrivateRoute: FC<{ children: ReactElement }> = ({ children }) => {
@@ -90,7 +92,7 @@ const App: FC = () => {
       <main className="app-main">
         {authError && (
           <ResponseMessage status="warning" role="alert">
-            {authError}
+            {tm(authError)}
           </ResponseMessage>
         )}
         <PasswordGate>
@@ -120,6 +122,7 @@ const App: FC = () => {
             <Route path="logs" element={<AdminLogsPage />} />
             <Route path="notices" element={<AdminNoticesPage />} />
             <Route path="roles" element={<AdminRolesPage />} />
+            <Route path="translation" element={<AdminTranslationPage />} />
             <Route path="maintenance" element={<AdminMaintenancePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

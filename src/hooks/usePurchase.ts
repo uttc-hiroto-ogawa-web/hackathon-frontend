@@ -13,6 +13,7 @@ import {
 import { createPurchase as createPurchaseApi } from "../api/purchaseApi";
 import { getApiErrorCode, getApiErrorMessage } from "../api/client";
 import { validateAddressField } from "../utils/validation";
+import { t } from "../i18n/t";
 
 export const usePurchase = () => {
   const [shippingAddress, setShippingAddress] = useAtom(purchaseShippingAddressAtom);
@@ -50,7 +51,7 @@ export const usePurchase = () => {
 
       const addressError = validateAddressField(shippingAddress.trim());
       if (addressError) {
-        setErrorMessage(`配送先住所: ${addressError}`);
+        setErrorMessage(t("配送先住所: {p0}", addressError));
         return false;
       }
 
@@ -65,12 +66,12 @@ export const usePurchase = () => {
         if (getApiErrorCode(error) === "PRODUCT_ALREADY_PURCHASED") {
           // 他の人が先に購入していた場合も、一覧と詳細の表示を最新にする
           markSoldLocally(productId);
-          setErrorMessage("この商品はすでに他のユーザーに購入されています。");
+          setErrorMessage(t("この商品はすでに他のユーザーに購入されています。"));
         } else {
           setErrorMessage(
             getApiErrorMessage(
               error,
-              "購入処理に失敗しました。時間をおいて再度お試しください。",
+              t("購入処理に失敗しました。時間をおいて再度お試しください。"),
             ),
           );
         }

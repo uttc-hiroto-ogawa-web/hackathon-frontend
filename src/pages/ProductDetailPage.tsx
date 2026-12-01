@@ -9,6 +9,7 @@ import { useAuth } from "../hooks/useAuth";
 import { ProductDetail } from "../components/product/ProductDetail";
 import { QuestionAssistant } from "../components/ai/QuestionAssistant";
 import { Loading } from "../components/common/Loading";
+import { t } from "../i18n/t";
 
 export const ProductDetailPage: FC = () => {
   const { productId } = useParams<{ productId: string }>();
@@ -33,7 +34,7 @@ export const ProductDetailPage: FC = () => {
   }, [validId, viewerId, sellerId]);
 
   if (!validId || notFound) {
-    return <Text>商品が見つかりませんでした。</Text>;
+    return <Text>{t("商品が見つかりませんでした。")}</Text>;
   }
   if (!product) {
     return isLoading ? <Loading /> : null;

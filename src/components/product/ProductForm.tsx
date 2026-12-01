@@ -23,9 +23,11 @@ import {
   type ProductCondition,
 } from "../../types/product";
 import { DescriptionGenerator } from "../ai/DescriptionGenerator";
+import { t, tm } from "../../i18n/t";
 
-const categoryOptions = CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
-const conditionOptions = CONDITION_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
+// 選択肢の表示名は、描画のたびに、いまの表示言語にする
+const categoryOptions = () => CATEGORY_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }));
+const conditionOptions = () => CONDITION_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }));
 
 export const ProductForm: FC = () => {
   const navigate = useNavigate();
@@ -53,16 +55,16 @@ export const ProductForm: FC = () => {
       <Stack gap={1.5}>
         {formError && (
           <ResponseMessage status="error" role="alert">
-            {formError}
+            {tm(formError)}
           </ResponseMessage>
         )}
-        <FormControl label="商品画像" helpMessage="JPEG/PNG/GIF/WebP、5MBまで">
+        <FormControl label={t("商品画像")} helpMessage={t("JPEG/PNG/GIF/WebP、5MBまで")}>
           <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={handleImageChange} />
         </FormControl>
         {form.imagePreview && (
-          <img className="product-form__preview" src={form.imagePreview} alt="選択した画像のプレビュー" />
+          <img className="product-form__preview" src={form.imagePreview} alt={t("選択した画像のプレビュー")} />
         )}
-        <FormControl label="商品名（必須）" helpMessage="100文字以内">
+        <FormControl label={t("商品名（必須）")} helpMessage={t("100文字以内")}>
           <Input
             name="title"
             width="100%"
@@ -73,10 +75,10 @@ export const ProductForm: FC = () => {
         </FormControl>
         {titleProhibited && (
           <ResponseMessage status="error" role="alert">
-            {PROHIBITED_MESSAGE}
+            {tm(PROHIBITED_MESSAGE)}
           </ResponseMessage>
         )}
-        <FormControl label="価格（円）（必須）" helpMessage="1〜10,000,000の整数">
+        <FormControl label={t("価格（円）（必須）")} helpMessage={t("1〜10,000,000の整数")}>
           <Input
             name="price"
             inputMode="numeric"
@@ -86,27 +88,27 @@ export const ProductForm: FC = () => {
             onChange={(e) => updateForm({ price: e.target.value.replace(/[^0-9]/g, "") })}
           />
         </FormControl>
-        <FormControl label="カテゴリ（必須）">
+        <FormControl label={t("カテゴリ（必須）")}>
           <Select
             name="category"
-            options={categoryOptions}
+            options={categoryOptions()}
             value={form.category}
             onChangeValue={(value) => updateForm({ category: value as ProductCategory })}
           />
         </FormControl>
-        <FormControl label="商品の状態（必須）">
+        <FormControl label={t("商品の状態（必須）")}>
           <Select
             name="condition"
-            options={conditionOptions}
+            options={conditionOptions()}
             value={form.condition}
             onChangeValue={(value) => updateForm({ condition: value as ProductCondition })}
           />
         </FormControl>
 
         <PriceDistribution
-          buttonLabel="商品分布を確認する"
+          buttonLabel={t("商品分布を確認する")}
           disabled={!form.image || form.title.trim() === "" || titleProhibited}
-          disabledReason="商品画像と商品名を入力すると確認できます。"
+          disabledReason={t("商品画像と商品名を入力すると確認できます。")}
           load={() => analyzeListingPrice(form.title.trim(), form.image as File)}
         />
 
@@ -114,7 +116,7 @@ export const ProductForm: FC = () => {
 
         <DescriptionGenerator />
 
-        <FormControl label="商品説明（必須）" helpMessage="2000文字以内">
+        <FormControl label={t("商品説明（必須）")} helpMessage={t("2000文字以内")}>
           <Textarea
             name="description"
             width="100%"
@@ -131,20 +133,16 @@ export const ProductForm: FC = () => {
             loading={isAnalyzing}
             disabled={!form.image}
             onClick={() => void analyzeImage()}
-          >
-            画像と商品情報の整合性をAIで確認
-          </Button>
+          >{t("画像と商品情報の整合性をAIで確認")}</Button>
           {analysisError && (
             <ResponseMessage status="error" role="alert">
-              {analysisError}
+              {tm(analysisError)}
             </ResponseMessage>
           )}
           {analysisResult && <ResponseMessage status="info">{analysisResult}</ResponseMessage>}
         </Stack>
 
-        <Button type="submit" variant="primary" wide loading={isSubmitting} disabled={titleProhibited}>
-          出品する
-        </Button>
+        <Button type="submit" variant="primary" wide loading={isSubmitting} disabled={titleProhibited}>{t("出品する")}</Button>
       </Stack>
     </form>
   );

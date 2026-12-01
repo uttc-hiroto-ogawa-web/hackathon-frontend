@@ -6,6 +6,8 @@ import { decodeEscaped, formatDateTime } from "../../utils/format";
 import { Avatar } from "../common/Avatar";
 import { Loading } from "../common/Loading";
 import { MessageForm } from "./MessageForm";
+import { t } from "../../i18n/t";
+import { UserText } from "../../i18n/react";
 
 export const ChatRoom: FC = () => {
   const { currentUser } = useAuth();
@@ -24,33 +26,29 @@ export const ChatRoom: FC = () => {
   }, [messages.length]);
 
   if (!activePartnerId) {
-    return <Text color="TEXT_GREY">左の一覧から会話を選択してください。</Text>;
+    return <Text color="TEXT_GREY">{t("左の一覧から会話を選択してください。")}</Text>;
   }
 
   return (
     <Stack gap={1}>
       <div className="chat-header">
         <Avatar url={activePartnerAvatarUrl} name={activePartnerName ?? "?"} size={40} />
-        <h2 className="section-title">
-          {decodeEscaped(activePartnerName ?? "")} さんとのメッセージ
-          {activePartnerDeleted && "（退会済み）"}
+        <h2 className="section-title">{t("{p0} さんとのメッセージ", decodeEscaped(activePartnerName ?? ""))}{activePartnerDeleted && t("（退会済み）")}
         </h2>
       </div>
       {activePartnerDeleted && (
-        <Text size="S" color="TEXT_GREY">
-          このユーザーは退会済みのため、メッセージは送れません(これまでのやり取りは閲覧できます)。
-        </Text>
+        <Text size="S" color="TEXT_GREY">{t("このユーザーは退会済みのため、メッセージは送れません(これまでのやり取りは閲覧できます)。")}</Text>
       )}
       <div className="chat-log" aria-live="polite">
         {isLoading && messages.length === 0 && <Loading />}
         {!isLoading && messages.length === 0 && (
-          <Text color="TEXT_GREY">メッセージを送ってみましょう。</Text>
+          <Text color="TEXT_GREY">{t("メッセージを送ってみましょう。")}</Text>
         )}
         {messages.map((message) => {
           const mine = message.sender_id === currentUser?.id;
           return (
             <div key={message.id} className={mine ? "chat-bubble chat-bubble--mine" : "chat-bubble"}>
-              <p className="chat-bubble__text">{decodeEscaped(message.content)}</p>
+              <p className="chat-bubble__text"><UserText text={decodeEscaped(message.content)} /></p>
               <span className="chat-bubble__time">{formatDateTime(message.created_at)}</span>
             </div>
           );

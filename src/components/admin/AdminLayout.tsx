@@ -175,6 +175,7 @@ export const AdminLayout: FC = () => {
             <NavLink to="/admin/logs">操作ログ</NavLink>
             <NavLink to="/admin/notices">お知らせ</NavLink>
             <NavLink to="/admin/roles">管理者の権限</NavLink>
+            <NavLink to="/admin/translation">翻訳設定</NavLink>
             <NavLink to="/admin/maintenance">メンテナンス</NavLink>
           </nav>
           <Outlet />

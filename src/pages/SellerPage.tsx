@@ -11,6 +11,7 @@ import { SearchableList } from "../components/search/SearchableList";
 import type { PublicUser } from "../types/user";
 import type { Product } from "../types/product";
 import { decodeEscaped } from "../utils/format";
+import { t } from "../i18n/t";
 
 /**
  * 出品者の情報ページ(誰でも見られる)。
@@ -44,11 +45,11 @@ export const SellerPage: FC = () => {
   }, [validId]);
 
   if (isLoading) return <Loading />;
-  if (!validId || notFound || !profile) return <Text>ユーザーが見つかりませんでした。</Text>;
+  if (!validId || notFound || !profile) return <Text>{t("ユーザーが見つかりませんでした。")}</Text>;
 
   return (
     <Stack gap={1.5}>
-      <ScreenTitle>出品者の情報</ScreenTitle>
+      <ScreenTitle>{t("出品者の情報")}</ScreenTitle>
       <div className="seller-header">
         <Avatar url={profile.avatar_url} name={profile.username} size={72} />
         <Stack gap={0.25}>
@@ -56,16 +57,14 @@ export const SellerPage: FC = () => {
             {decodeEscaped(profile.username)}
           </Text>
           {profile.is_deleted && (
-            <Text size="S" color="TEXT_GREY">
-              退会済みのユーザーです
-            </Text>
+            <Text size="S" color="TEXT_GREY">{t("退会済みのユーザーです")}</Text>
           )}
         </Stack>
       </div>
-      <h2 className="section-title">現在出品している商品</h2>
+      <h2 className="section-title">{t("現在出品している商品")}</h2>
       <SearchableList<Product>
         fetchPage={(query) => fetchSellerProducts(validId, query)}
-        emptyText="現在出品している商品はありません。"
+        emptyText={t("現在出品している商品はありません。")}
         renderItems={(items) => (
           <div className="product-grid">
             {items.map((product) => (

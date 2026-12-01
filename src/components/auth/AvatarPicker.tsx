@@ -2,6 +2,7 @@ import { FC, useEffect, useState } from "react";
 import { FormControl } from "smarthr-ui";
 import { Avatar } from "../common/Avatar";
 import { validateAvatarFile } from "../../utils/validation";
+import { t, tm } from "../../i18n/t";
 
 type Props = {
   file: File | null;
@@ -25,9 +26,9 @@ export const AvatarPicker: FC<Props> = ({ file, onChange }) => {
 
   return (
     <FormControl
-      label="プロフィール画像（任意）"
-      helpMessage="JPEG/PNG/GIF/WebP、5MB以下。登録後にマイページからも変更できます。"
-      errorMessages={error}
+      label={t("プロフィール画像（任意）")}
+      helpMessage={t("JPEG/PNG/GIF/WebP、5MB以下。登録後にマイページからも変更できます。")}
+      errorMessages={tm(error)}
     >
       <div className="avatar-picker">
         <Avatar url={preview} name="?" size={72} />

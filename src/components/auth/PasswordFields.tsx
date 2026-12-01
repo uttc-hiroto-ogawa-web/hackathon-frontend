@@ -1,6 +1,7 @@
 import { FC } from "react";
 import { FormControl, Input } from "smarthr-ui";
 import { MESSAGES } from "../../utils/validation";
+import { t, tm } from "../../i18n/t";
 
 type Props = {
   password: string;
@@ -22,9 +23,9 @@ export const PasswordFields: FC<Props> = ({
 }) => (
   <>
     <FormControl
-      label="パスワード（必須）"
-      helpMessage={MESSAGES.password}
-      errorMessages={passwordError}
+      label={t("パスワード（必須）")}
+      helpMessage={tm(MESSAGES.password)}
+      errorMessages={tm(passwordError)}
     >
       <Input
         name="newPassword"
@@ -36,7 +37,7 @@ export const PasswordFields: FC<Props> = ({
         onChange={(e) => onPasswordChange(e.target.value)}
       />
     </FormControl>
-    <FormControl label="パスワード（確認）（必須）" errorMessages={confirmError}>
+    <FormControl label={t("パスワード（確認）（必須）")} errorMessages={tm(confirmError)}>
       <Input
         name="confirmNewPassword"
         type="password"

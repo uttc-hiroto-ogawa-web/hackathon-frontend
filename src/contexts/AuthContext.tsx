@@ -42,6 +42,7 @@ import {
   sendHeartbeat,
 } from "../api/userApi";
 import type { RegisterUserPayload, User } from "../types/user";
+import { t } from "../i18n/t";
 
 // ---- 自動ログアウト(無操作)の設定 ----
 // 環境変数が未設定/不正でも NaN にならないよう、必ず既定値(30分)へフォールバックする。
@@ -148,31 +149,31 @@ export const describeAuthError = (error: unknown): string | null => {
     case "auth/user-cancelled":
       return null;
     case "auth/account-exists-with-different-credential":
-      return "このメールアドレスは別のログイン方法で登録されています。以前使った方法でログインしてください。";
+      return t("このメールアドレスは別のログイン方法で登録されています。以前使った方法でログインしてください。");
     case "auth/email-already-in-use":
-      return "このメールアドレスは既に登録されています。";
+      return t("このメールアドレスは既に登録されています。");
     case "auth/credential-already-in-use":
     case "auth/provider-already-linked":
-      return "このアカウントは既に別のアカウントと連携されています。";
+      return t("このアカウントは既に別のアカウントと連携されています。");
     case "auth/requires-recent-login":
-      return "セキュリティのため、一度ログアウトして、もう一度ログインしてからお試しください。";
+      return t("セキュリティのため、一度ログアウトして、もう一度ログインしてからお試しください。");
     case "auth/weak-password":
-      return "パスワードが短すぎます。";
+      return t("パスワードが短すぎます。");
     case "auth/invalid-credential":
     case "auth/wrong-password":
     case "auth/user-not-found":
     case "auth/invalid-email":
-      return "メールアドレスまたはパスワードが正しくありません。";
+      return t("メールアドレスまたはパスワードが正しくありません。");
     case "auth/too-many-requests":
-      return "試行回数が多すぎます。しばらくしてからお試しください。";
+      return t("試行回数が多すぎます。しばらくしてからお試しください。");
     case "auth/network-request-failed":
-      return "ネットワークに接続できません。通信環境をご確認ください。";
+      return t("ネットワークに接続できません。通信環境をご確認ください。");
     case "auth/unauthorized-domain":
-      return "このドメインはFirebaseの承認済みドメインに登録されていません(管理者の設定が必要です)。";
+      return t("このドメインはFirebaseの承認済みドメインに登録されていません(管理者の設定が必要です)。");
     case "auth/operation-not-allowed":
-      return "このログイン方法はFirebaseで有効化されていません(管理者の設定が必要です)。";
+      return t("このログイン方法はFirebaseで有効化されていません(管理者の設定が必要です)。");
     default:
-      return "認証に失敗しました。時間をおいて再度お試しください。";
+      return t("認証に失敗しました。時間をおいて再度お試しください。");
   }
 };
 
@@ -328,7 +329,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
         } else if (getApiErrorStatus(error) === 401) {
           console.error("IDトークンがサーバーに拒否されました", error);
           await forceLogout(
-            "認証に失敗しました。サーバーのFIREBASE_PROJECT_IDとフロントのプロジェクト設定が一致しているかご確認ください。",
+            t("認証に失敗しました。サーバーのFIREBASE_PROJECT_IDとフロントのプロジェクト設定が一致しているかご確認ください。"),
           );
         } else {
           console.error("ユーザー情報の取得に失敗しました", error);
@@ -337,7 +338,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           setAuthError(
             getApiErrorMessage(
               error,
-              "ユーザー情報の取得に失敗しました。時間をおいて再度お試しください。",
+              t("ユーザー情報の取得に失敗しました。時間をおいて再度お試しください。"),
             ),
           );
         }
@@ -655,7 +656,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     await deleteMyAccount();
     // 退会できたら、ログアウトして理由を表示する(退会後はこのアカウントでログインできない)
     await forceLogout(
-      "退会しました。ご利用ありがとうございました。同じアカウントで再度ご利用になる場合は、新規登録の画面から復旧できます。",
+      t("退会しました。ご利用ありがとうございました。同じアカウントで再度ご利用になる場合は、新規登録の画面から復旧できます。"),
     );
   }, [forceLogout]);
 

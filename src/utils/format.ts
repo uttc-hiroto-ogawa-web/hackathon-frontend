@@ -1,16 +1,18 @@
+import { getLocale } from "../i18n/t";
+
 export const formatPrice = (price: number): string =>
-  new Intl.NumberFormat("ja-JP", {
+  new Intl.NumberFormat(getLocale(), {
     style: "currency",
     currency: "JPY",
   }).format(price);
 
 export const formatDate = (isoString: string): string =>
-  new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium" }).format(
+  new Intl.DateTimeFormat(getLocale(), { dateStyle: "medium" }).format(
     new Date(isoString),
   );
 
 export const formatDateTime = (isoString: string): string =>
-  new Intl.DateTimeFormat("ja-JP", {
+  new Intl.DateTimeFormat(getLocale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(isoString));
