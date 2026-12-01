@@ -174,9 +174,9 @@ const RuleSection: FC<{
               )}
             </Cluster>
             {problem && (
-              <Text size="S" color="DANGER">
+              <ResponseMessage status="error">
                 {problem}
-              </Text>
+              </ResponseMessage>
             )}
           </Stack>
         );
@@ -373,9 +373,9 @@ export const AdminTranslationPage: FC = () => {
                     </Text>
                   )}
                   {(ov.sync.errors ?? []).map((m, i) => (
-                    <Text key={i} size="S" color="DANGER">
+                    <ResponseMessage key={i} status="error">
                       {m}
-                    </Text>
+                    </ResponseMessage>
                   ))}
                   {canEdit && (
                     <div>
@@ -399,9 +399,9 @@ export const AdminTranslationPage: FC = () => {
             {canEdit ? (
               <Stack gap={0.5}>
                 {rulesProblem && (
-                  <Text size="S" color="DANGER">
+                  <ResponseMessage status="error">
                     {rulesProblem}
-                  </Text>
+                  </ResponseMessage>
                 )}
                 <Cluster gap={1}>
                   <Button
@@ -438,9 +438,9 @@ export const AdminTranslationPage: FC = () => {
                 onChange={(e) => setPagesText(e.target.value)}
               />
               {pagesProblem && (
-                <Text size="S" color="DANGER">
+                <ResponseMessage status="error">
                   {pagesProblem}
-                </Text>
+                </ResponseMessage>
               )}
               {canEdit && (
                 <Cluster gap={1}>
@@ -480,9 +480,9 @@ export const AdminTranslationPage: FC = () => {
                     <Textarea name="m-translated" value={mTranslated} rows={3} onChange={(e) => setMTranslated(e.target.value)} />
                   </FormControl>
                   {manualProblem && mSource !== "" && (
-                    <Text size="S" color="DANGER">
+                    <ResponseMessage status="error">
                       {manualProblem}
-                    </Text>
+                    </ResponseMessage>
                   )}
                   <div>
                     <Button
