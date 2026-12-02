@@ -16,6 +16,7 @@ import {
 import { decodeEscaped, formatDate, formatPrice } from "../../utils/format";
 import { t, tm, userString } from "../../i18n/t";
 import { UserText } from "../../i18n/react";
+import { isAdminUser } from "../../utils/role";
 
 type Props = {
   product: Product;
@@ -28,6 +29,8 @@ export const ProductDetail: FC<Props> = ({ product }) => {
   const liked = likedProductIds.has(product.id);
   const isOwner = currentUser?.id === product.seller_id;
   const isSold = product.status === "sold";
+  // 管理者(管理運用者・管理閲覧者)は、購入・いいねができない(ボタンを出さない。サーバーも拒否する)
+  const isAdmin = isAdminUser(currentUser);
   const cancelListing = useCancelListing();
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -106,7 +109,7 @@ export const ProductDetail: FC<Props> = ({ product }) => {
         )}
 
         <Cluster gap={1}>
-          {!isOwner && !isSold && (
+          {!isOwner && !isSold && !isAdmin && (
             <Button
               variant="primary"
               onClick={() =>
@@ -118,13 +121,15 @@ export const ProductDetail: FC<Props> = ({ product }) => {
           )}
           {currentUser && !isOwner && (
             <>
-              <Button
-                variant={liked ? "primary" : "secondary"}
-                aria-pressed={liked}
-                onClick={() => void toggleLike(product.id)}
-              >
-                {liked ? t("いいね済み") : t("いいね")}
-              </Button>
+              {!isAdmin && (
+                <Button
+                  variant={liked ? "primary" : "secondary"}
+                  aria-pressed={liked}
+                  onClick={() => void toggleLike(product.id)}
+                >
+                  {liked ? t("いいね済み") : t("いいね")}
+                </Button>
+              )}
               <Button
                 onClick={() =>
                   navigate(`/messages/${product.seller_id}?product=${product.id}`)
@@ -132,6 +137,7 @@ export const ProductDetail: FC<Props> = ({ product }) => {
               >{t("出品者にメッセージ")}</Button>
             </>
           )}
+          {isAdmin && !isOwner && <Text color="TEXT_GREY">{t("管理者のアカウントでは、購入・いいねはできません。")}</Text>}
           {isOwner && <Text color="TEXT_GREY">{t("あなたの出品です")}</Text>}
           {isOwner && !isSold && (
             <Button variant="secondary" loading={isCancelling} onClick={() => void handleCancel()}>{t("出品を取り消す")}</Button>

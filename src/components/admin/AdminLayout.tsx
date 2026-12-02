@@ -5,6 +5,7 @@ import { useAtomValue } from "jotai";
 import { adminLogout, fetchAdminMe, type AdminMe } from "../../api/adminApi";
 import {
   CODE_REAUTH_REQUIRED,
+  ReauthCancelledError,
   getApiErrorCode,
   getApiErrorMessage,
   setAdminMfaHandler,
@@ -22,9 +23,10 @@ type AdminContextValue = {
   role: AdminRole;
   canEdit: boolean;
   /**
-   * 重要な操作(アカウントの変更・権限の変更・メッセージ本文の表示など)を実行する。
-   * サーバーが「パスワードの再入力が必要」(REAUTH_REQUIRED)と返したら、再入力のダイアログを出し、
-   * 再ログインできたら同じ操作を1回だけやり直す。キャンセルしたら、元のエラーのまま失敗する。
+   * 重要な操作(アカウントの変更・権限の変更・メッセージ本文の表示・お知らせの送信など)を実行する。
+   * 操作の直前に、毎回、パスワードの再入力(再ログイン)を求める。再ログインできたら操作を実行する。
+   * キャンセルしたら、操作は実行せずに ReauthCancelledError で失敗する。
+   * (サーバーも、1回の再ログインで通す重要な操作を1つだけにしているので、画面側の迂回はできない)
    */
   runSensitive: <T,>(action: () => Promise<T>) => Promise<T>;
 };
@@ -82,15 +84,25 @@ export const AdminLayout: FC = () => {
     return () => setAdminMfaHandler(null);
   }, []);
 
-  const runSensitive = useCallback(async <T,>(action: () => Promise<T>): Promise<T> => {
-    try {
-      return await action();
-    } catch (e) {
-      if (getApiErrorCode(e) !== CODE_REAUTH_REQUIRED) throw e;
-      const ok = await new Promise<boolean>((resolve) => setReauthAsk({ resolve }));
-      if (!ok) throw e;
-      return action();
-    }
+  // 重要な操作は、1つずつ順番に行う(再入力のダイアログが同時に複数開かないように)
+  const sensitiveQueue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const runSensitive = useCallback(<T,>(action: () => Promise<T>): Promise<T> => {
+    const run = async (): Promise<T> => {
+      for (let attempt = 0; ; attempt++) {
+        const ok = await new Promise<boolean>((resolve) => setReauthAsk({ resolve }));
+        if (!ok) throw new ReauthCancelledError();
+        try {
+          return await action();
+        } catch (e) {
+          // 再ログインが通らなかった(時間切れなど)ときだけ、もう1回だけ再入力を求める
+          if (getApiErrorCode(e) !== CODE_REAUTH_REQUIRED || attempt >= 1) throw e;
+        }
+      }
+    };
+    const result = sensitiveQueue.current.then(run, run);
+    sensitiveQueue.current = result.catch(() => undefined);
+    return result;
   }, []);
 
   const closeReauth = (ok: boolean) => {
@@ -183,7 +195,6 @@ export const AdminLayout: FC = () => {
       </div>
       {reauthAsk && (
         <ReauthDialog
-          validMinutes={me.reauth_minutes}
           onCancel={() => closeReauth(false)}
           onSubmit={async (password) => {
             await reauthenticate(password);

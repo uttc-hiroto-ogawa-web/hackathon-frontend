@@ -114,6 +114,8 @@ export type ActivityRow = {
   user_agent: string;
   detail: string;
   type: "http" | "admin" | "anomaly" | "quota" | "purchase" | "sale" | "message";
+  /** 1つの行に2つのステータスを見せるときの、2つ目(メッセージの送信: 保存されたメッセージの記録の200)。0なら無し */
+  extra_status?: number;
 };
 
 export type ActivitySearchParams = {

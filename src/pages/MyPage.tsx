@@ -18,6 +18,7 @@ import { DeleteAccountSection } from "../components/mypage/DeleteAccountSection"
 import { SalesList } from "../components/mypage/SalesList";
 import { ScreenTitle } from "../components/common/ScreenTitle";
 import { decodeEscaped } from "../utils/format";
+import { isAdminUser } from "../utils/role";
 import { t, userString } from "../i18n/t";
 
 type Tab = "listed" | "sold" | "liked" | "purchased";
@@ -153,7 +154,15 @@ export const MyPage: FC = () => {
         />
       )}
       {tab === "liked" && (
-        <SearchableList<Product> key="liked" fetchPage={fetchLiked} renderItems={(items) => productGrid(items)} />
+        <>
+          {/* 管理者になる前のいいねは残るが、管理者は購入できない */}
+          {isAdminUser(currentUser) && (
+            <ResponseMessage status="info" role="status">
+              {t("管理者のアカウントでは、新規購入はできません。")}
+            </ResponseMessage>
+          )}
+          <SearchableList<Product> key="liked" fetchPage={fetchLiked} renderItems={(items) => productGrid(items)} />
+        </>
       )}
       {tab === "purchased" && (
         <SearchableList<Product>

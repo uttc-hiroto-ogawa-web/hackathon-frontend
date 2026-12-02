@@ -1,6 +1,6 @@
 import { FC, ReactElement, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { ResponseMessage } from "smarthr-ui";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { ResponseMessage, Stack, Text } from "smarthr-ui";
 import { useAtom, useAtomValue } from "jotai";
 import { setServiceUnavailableHandler } from "./api/client";
 import { maintenanceAtom, serviceUnavailableAtom } from "./store/systemAtoms";
@@ -34,7 +34,9 @@ import MyPage from "./pages/MyPage";
 import SellerPage from "./pages/SellerPage";
 import RankingPage from "./pages/RankingPage";
 import "./App.css";
-import { tm } from "./i18n/t";
+import { t, tm } from "./i18n/t";
+import { isAdminUser } from "./utils/role";
+import { ScreenTitle } from "./components/common/ScreenTitle";
 
 /** ログイン済み(アプリ登録済み)のユーザーだけが見られるページ */
 const PrivateRoute: FC<{ children: ReactElement }> = ({ children }) => {
@@ -42,6 +44,26 @@ const PrivateRoute: FC<{ children: ReactElement }> = ({ children }) => {
   if (isLoading) return <Loading fullScreen />;
   if (currentUser) return children;
   return <Navigate to={needsRegistration ? "/signup" : "/login"} replace />;
+};
+
+/**
+ * 出品・購入のページ。ログイン済みの一般ユーザーだけが見られる。
+ * 管理者(管理運用者・管理閲覧者)は、出品・購入ができないので、アクセスさせない(サーバーも、毎回権限を確認して拒否する)。
+ */
+const TradeRoute: FC<{ children: ReactElement }> = ({ children }) => {
+  const { currentUser, needsRegistration, isLoading } = useAuth();
+  if (isLoading) return <Loading fullScreen />;
+  if (!currentUser) return <Navigate to={needsRegistration ? "/signup" : "/login"} replace />;
+  if (isAdminUser(currentUser)) {
+    return (
+      <Stack gap={1.5} className="narrow-page">
+        <ScreenTitle>{t("利用できません")}</ScreenTitle>
+        <Text>{t("管理者のアカウントでは、出品・購入・いいねはできません。")}</Text>
+        <Link to="/products">{t("商品一覧へ戻る")}</Link>
+      </Stack>
+    );
+  }
+  return children;
 };
 
 /**
@@ -105,10 +127,10 @@ const App: FC = () => {
           <Route path="/products/:productId" element={<ProductDetailPage />} />
           <Route path="/users/:userId" element={<SellerPage />} />
           <Route path="/rankings" element={<RankingPage />} />
-          <Route path="/sell" element={<PrivateRoute><SellPage /></PrivateRoute>} />
+          <Route path="/sell" element={<TradeRoute><SellPage /></TradeRoute>} />
           <Route
             path="/purchase/:productId"
-            element={<PrivateRoute><PurchasePage /></PrivateRoute>}
+            element={<TradeRoute><PurchasePage /></TradeRoute>}
           />
           <Route path="/messages" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
           <Route

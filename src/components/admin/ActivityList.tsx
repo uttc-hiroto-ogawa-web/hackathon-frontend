@@ -26,8 +26,25 @@ const iconOf = (row: ActivityRow): { icon: string; label: string } => {
 const statusClass = (status: number): string =>
   status >= 500 ? "log-status log-status--error" : status >= 400 ? "log-status log-status--warn" : "log-status";
 
+/** 結果の表示用。メッセージの送信は、送信の操作(201)と、保存されたメッセージの記録(200)の2つを併記する */
+const statusesOf = (row: ActivityRow): number[] => {
+  const list: number[] = [];
+  if (row.status > 0) list.push(row.status);
+  if (row.extra_status && row.extra_status > 0) list.push(row.extra_status);
+  return list;
+};
+
+/** 本文を表示できる行か(メッセージの行。送信・受信のどちらも。全体の操作ログでも、ユーザーの利用履歴でも) */
+const revealTarget = (row: ActivityRow, userId?: number): { userId: number } | null => {
+  if (row.type !== "message" || !row.id.startsWith("message:")) return null;
+  // ユーザーの利用履歴では、そのユーザー。全体の操作ログでは、行の操作者(=送信者)
+  const target = userId ?? row.user_id;
+  return target ? { userId: target } : null;
+};
+
 /** メッセージの本文を、理由を入力して表示する(管理運用者のみ。理由は操作ログに残る) */
 const RevealMessageBox: FC<{ userId: number; row: ActivityRow }> = ({ userId, row }) => {
+  // 本文の表示には、操作のたびに理由の入力と、パスワードの再入力(再ログイン)が必要(どのログ画面でも同じ)
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [content, setContent] = useState<string | null>(null);
@@ -87,7 +104,7 @@ const RevealMessageBox: FC<{ userId: number; row: ActivityRow }> = ({ userId, ro
 type Props = {
   /** 指定すると、そのユーザーの利用履歴。指定しないと、全ユーザーの操作ログ */
   userId?: number;
-  /** メッセージ本文の表示ボタンを出すか(管理運用者のみ) */
+  /** メッセージ本文の表示ボタンを出すか(管理運用者のみ。全体の操作ログでも、ユーザーの利用履歴でも同じ) */
   canReveal?: boolean;
 };
 
@@ -153,6 +170,7 @@ export const ActivityList: FC<Props> = ({ userId, canReveal = false }) => {
           <ul className="log-list">
             {items.map((row) => {
               const { icon, label } = iconOf(row);
+              const reveal = canReveal ? revealTarget(row, userId) : null;
               return (
                 <li key={row.id}>
                   <details className="log-item">
@@ -163,7 +181,11 @@ export const ActivityList: FC<Props> = ({ userId, canReveal = false }) => {
                       <time className="log-time">{formatDateTime(row.at)}</time>
                       {row.username && <span className="log-user">{decodeEscaped(row.username)}</span>}
                       <span className="log-summary">{decodeEscaped(row.summary)}</span>
-                      {row.status > 0 && <span className={statusClass(row.status)}>{row.status}</span>}
+                      {statusesOf(row).map((s) => (
+                        <span key={s} className={statusClass(s)}>
+                          {s}
+                        </span>
+                      ))}
                     </summary>
                     <dl className="log-detail">
                       <dt>日時</dt>
@@ -183,10 +205,15 @@ export const ActivityList: FC<Props> = ({ userId, canReveal = false }) => {
                           <dd className="log-mono">{row.action}</dd>
                         </>
                       )}
-                      {row.status > 0 && (
+                      {statusesOf(row).length > 0 && (
                         <>
                           <dt>結果</dt>
-                          <dd>HTTP {row.status}</dd>
+                          <dd>
+                            {statusesOf(row)
+                              .map((s) => `HTTP ${s}`)
+                              .join(" / ")}
+                            {row.extra_status ? "(送信の操作 / 保存されたメッセージの記録)" : ""}
+                          </dd>
                         </>
                       )}
                       {row.ip && (
@@ -210,9 +237,7 @@ export const ActivityList: FC<Props> = ({ userId, canReveal = false }) => {
                       <dt>ログID</dt>
                       <dd className="log-mono">{row.id}</dd>
                     </dl>
-                    {row.type === "message" && userId !== undefined && canReveal && (
-                      <RevealMessageBox userId={userId} row={row} />
-                    )}
+                    {reveal && <RevealMessageBox userId={reveal.userId} row={row} />}
                   </details>
                 </li>
               );

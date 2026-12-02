@@ -7,6 +7,7 @@ import { resolveImageUrl } from "../../api/client";
 import { categoryLabel, type Product } from "../../types/product";
 import { decodeEscaped, formatDate, formatPrice } from "../../utils/format";
 import { t, userString } from "../../i18n/t";
+import { isAdminUser } from "../../utils/role";
 import { UserText } from "../../i18n/react";
 
 type Props = {
@@ -52,7 +53,7 @@ export const ProductCard: FC<Props> = ({ product: fetched, showListedAt = false 
         <Text size="S" color="TEXT_GREY">
           ♥ {product.like_count}
         </Text>
-        {currentUser && currentUser.id !== product.seller_id && (
+        {currentUser && currentUser.id !== product.seller_id && !isAdminUser(currentUser) && (
           <Button
             size="S"
             variant={liked ? "primary" : "secondary"}

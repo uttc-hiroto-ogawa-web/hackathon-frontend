@@ -102,6 +102,14 @@ apiClient.interceptors.response.use(
   },
 );
 
+/** 重要な操作の直前のパスワードの再入力を、ユーザーがキャンセルしたことを表す(操作は実行されていない) */
+export class ReauthCancelledError extends Error {
+  constructor() {
+    super("reauth cancelled");
+    this.name = "ReauthCancelledError";
+  }
+}
+
 type ApiErrorBody = { error?: string; code?: string; field?: string };
 
 const errorBody = (error: unknown): ApiErrorBody | undefined => {
@@ -126,6 +134,9 @@ export const getApiErrorStatus = (error: unknown): number | undefined =>
 
 /** 画面に出せるエラーメッセージ。サーバーが日本語メッセージを返していればそれを優先する */
 export const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof ReauthCancelledError) {
+    return "パスワードの再入力がキャンセルされたため、操作は実行されていません。";
+  }
   if (axios.isAxiosError(error)) {
     if (!error.response) {
       return t("サーバーに接続できません。ネットワークとAPIのURL設定をご確認ください。");

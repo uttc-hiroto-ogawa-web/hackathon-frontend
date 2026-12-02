@@ -5,14 +5,13 @@ type Props = {
   /** パスワードを確かめて、再ログインする。失敗したら例外を投げる */
   onSubmit: (password: string) => Promise<void>;
   onCancel: () => void;
-  validMinutes: number;
 };
 
 /**
  * 重要な操作の直前の、パスワードの再入力(再ログイン)。
  * パスワードはこの画面の中だけで使い、送信後はすぐ消す。
  */
-export const ReauthDialog: FC<Props> = ({ onSubmit, onCancel, validMinutes }) => {
+export const ReauthDialog: FC<Props> = ({ onSubmit, onCancel }) => {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +56,7 @@ export const ReauthDialog: FC<Props> = ({ onSubmit, onCancel, validMinutes }) =>
             </h2>
             <Text size="S">
               重要な操作です。本人確認のため、ログイン中のアカウントのパスワードをもう一度入力してください。
-              確認後の{validMinutes}分間は、再入力なしで続けて操作できます。
+              この確認は、操作1回ごとに必要です(確認後に実行できるのは、この操作1つだけです)。
             </Text>
             <FormControl label="パスワード">
               <Input

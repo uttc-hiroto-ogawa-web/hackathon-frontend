@@ -92,7 +92,10 @@ export const AdminRolesPage: FC = () => {
 
   const save = async () => {
     const lines = Object.entries(staged).map(([id, role]) => {
-      return `・${nameOf(Number(id))}: ${role ? ADMIN_ROLE_LABEL[role] + "にする" : "管理者の権限を外す"}`;
+      const wasAdmin = admins.some((x) => x.user_id === Number(id));
+      // 一般のユーザーが管理者になると、出品中の商品はすべて取り消される(管理者は出品・購入・いいねができない)
+      const cancelNote = role && !wasAdmin ? "(出品中の商品は、すべて取り消されます)" : "";
+      return `・${nameOf(Number(id))}: ${role ? ADMIN_ROLE_LABEL[role] + "にする" : "管理者の権限を外す"}${cancelNote}`;
     });
     if (!window.confirm(`次の内容で保存します。よろしいですか?\n\n${lines.join("\n")}`)) return;
     setSaving(true);
@@ -124,6 +127,7 @@ export const AdminRolesPage: FC = () => {
         </h2>
         <Text size="S" color="TEXT_GREY">
           管理運用者はすべての操作ができ、管理閲覧者は閲覧だけができます。権限の変更ができるのは管理運用者だけです。
+          管理者のアカウントは、出品・購入・いいねができません。一般のユーザーを管理者にすると、そのユーザーが出品中の商品(未売却)は、すべて取り消されます。
         </Text>
         {error && (
           <ResponseMessage status="error" role="alert">

@@ -29,6 +29,7 @@ import {
   setProductLike,
 } from "../api/productApi";
 import { fetchMyPurchases } from "../api/purchaseApi";
+import { isAdminUser } from "../utils/role";
 import { getApiErrorCode, getApiErrorMessage } from "../api/client";
 import { useAuth } from "./useAuth";
 import { charLength, isValidPrice } from "../utils/validation";
@@ -152,7 +153,8 @@ export const useProducts = () => {
 
   const toggleLike = useCallback(
     async (productId: number) => {
-      if (!currentUser) {
+      // 管理者(管理運用者・管理閲覧者)は、いいねができない(サーバーも拒否する)
+      if (!currentUser || isAdminUser(currentUser)) {
         return;
       }
       const wasLiked = likedProductIds.has(productId);

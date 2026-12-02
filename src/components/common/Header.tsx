@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useNotifications } from "../../hooks/useNotifications";
 import { LanguageSelect } from "../../i18n/react";
 import { t } from "../../i18n/t";
+import { isAdminUser } from "../../utils/role";
 
 export const Header: FC = () => {
   const { currentUser, firebaseUser, logout } = useAuth();
@@ -36,7 +37,10 @@ export const Header: FC = () => {
           <Button variant="text" onClick={() => navigate("/rankings")}>{t("ランキング")}</Button>
           {currentUser ? (
             <>
-              <Button variant="text" onClick={() => navigate("/sell")}>{t("出品する")}</Button>
+              {/* 管理者(管理運用者・管理閲覧者)は出品できない */}
+              {!isAdminUser(currentUser) && (
+                <Button variant="text" onClick={() => navigate("/sell")}>{t("出品する")}</Button>
+              )}
               <Button variant="text" onClick={() => navigate("/messages")}>{t("メッセージ")}{unreadTotal > 0 && (
                   <span
                     className="header-badge"
