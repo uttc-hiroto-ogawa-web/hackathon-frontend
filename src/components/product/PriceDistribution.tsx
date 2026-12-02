@@ -111,7 +111,7 @@ export const PriceDistribution: FC<Props> = ({ load, buttonLabel, disabled, disa
           {analysis.sources.map((s) => (
             <SourceBlock key={s.source} source={s} />
           ))}
-          <Text size="S" color="TEXT_GREY">{t("各サイトの検索結果の上位100件のうち、商品画像が出品商品と同じとAIが判断したものだけを集計しています(新品・通販サイトの価格で、中古の相場とは異なる場合があります)。 フリマサイトとAmazonは、公式の商品検索APIが無いため対象外です。AIの判定は誤ることがあります。")}</Text>
+          <Text size="S" color="TEXT_GREY">{t("各サイトの検索結果の上位100件のうち、商品画像が出品商品と同じとAIが判断したものだけを集計しています(新品・通販サイトの価格で、中古の相場とは異なる場合があります)。AIの判定は誤ることがあります。")}</Text>
           <Text size="XS" color="TEXT_GREY">
             <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener noreferrer">
               Supported by Rakuten Developers

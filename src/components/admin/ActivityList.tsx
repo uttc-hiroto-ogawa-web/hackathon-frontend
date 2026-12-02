@@ -34,6 +34,9 @@ const statusesOf = (row: ActivityRow): number[] => {
   return list;
 };
 
+/** メッセージの送信の行か(送信の操作 HTTP 201 と、保存されたメッセージの記録 HTTP 200 の2項目を持つ) */
+const isSendRow = (row: ActivityRow): boolean => row.type === "message" && !!row.extra_status && row.extra_status > 0;
+
 /** 本文を表示できる行か(メッセージの行。送信・受信のどちらも。全体の操作ログでも、ユーザーの利用履歴でも) */
 const revealTarget = (row: ActivityRow, userId?: number): { userId: number } | null => {
   if (row.type !== "message" || !row.id.startsWith("message:")) return null;
@@ -181,11 +184,22 @@ export const ActivityList: FC<Props> = ({ userId, canReveal = false }) => {
                       <time className="log-time">{formatDateTime(row.at)}</time>
                       {row.username && <span className="log-user">{decodeEscaped(row.username)}</span>}
                       <span className="log-summary">{decodeEscaped(row.summary)}</span>
-                      {statusesOf(row).map((s) => (
-                        <span key={s} className={statusClass(s)}>
-                          {s}
-                        </span>
-                      ))}
+                      {isSendRow(row) ? (
+                        <>
+                          <span className={statusClass(row.status)} title="送信の操作(POST /api/messages)の結果">
+                            送信 {row.status}
+                          </span>
+                          <span className={statusClass(row.extra_status ?? 0)} title="保存されたメッセージの記録の結果">
+                            記録 {row.extra_status}
+                          </span>
+                        </>
+                      ) : (
+                        statusesOf(row).map((s) => (
+                          <span key={s} className={statusClass(s)}>
+                            {s}
+                          </span>
+                        ))
+                      )}
                     </summary>
                     <dl className="log-detail">
                       <dt>日時</dt>
@@ -199,6 +213,40 @@ export const ActivityList: FC<Props> = ({ userId, canReveal = false }) => {
                         {row.username ? decodeEscaped(row.username) : "(未ログイン)"}
                         {row.user_id ? `(ID: ${row.user_id})` : ""}
                       </dd>
+                      {isSendRow(row) ? (
+                        <>
+                          {/* 1つのログに、2つの項目を表示する(従来の2つのログの情報を、そのまま全て残す) */}
+                          <dt className="log-part">① 送信の操作</dt>
+                          <dd>メッセージを送信</dd>
+                          <dt>操作</dt>
+                          <dd className="log-mono">{row.action}</dd>
+                          <dt>結果</dt>
+                          <dd>HTTP {row.status}</dd>
+                          {row.ip && (
+                            <>
+                              <dt>IPアドレス</dt>
+                              <dd className="log-mono">{row.ip}</dd>
+                            </>
+                          )}
+                          {row.user_agent && (
+                            <>
+                              <dt>ブラウザ</dt>
+                              <dd className="log-mono">{row.user_agent}</dd>
+                            </>
+                          )}
+                          <dt className="log-part">② 保存されたメッセージの記録</dt>
+                          <dd>{decodeEscaped(row.summary)}</dd>
+                          <dt>結果</dt>
+                          <dd>HTTP {row.extra_status}</dd>
+                          {row.detail && (
+                            <>
+                              <dt>詳細</dt>
+                              <dd>{decodeEscaped(row.detail)}</dd>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <>
                       {row.action && (
                         <>
                           <dt>操作</dt>
@@ -232,6 +280,8 @@ export const ActivityList: FC<Props> = ({ userId, canReveal = false }) => {
                         <>
                           <dt>詳細</dt>
                           <dd>{decodeEscaped(row.detail)}</dd>
+                        </>
+                      )}
                         </>
                       )}
                       <dt>ログID</dt>

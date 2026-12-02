@@ -527,7 +527,12 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     throw new AppAuthError("app/already-registered");
   }, []);
 
-  const updateCurrentUser = useCallback((user: User) => setCurrentUser(user), []);
+  // プロフィール更新などの応答に管理者権限(admin_role)が無くても、それまでの権限を失わないようにする
+  const updateCurrentUser = useCallback(
+    (user: User) =>
+      setCurrentUser((prev) => ({ ...user, admin_role: user.admin_role ?? prev?.admin_role ?? "" })),
+    [],
+  );
 
   const registerProfile = useCallback(async (payload: RegisterUserPayload, avatar?: File | null) => {
     registeringRef.current = true;
