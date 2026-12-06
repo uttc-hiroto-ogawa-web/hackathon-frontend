@@ -1,4 +1,4 @@
-# Credits
+# ●Credits
 
 ### UI
 - コンポーネント:smartHR UI(https://smarthr.design/)
@@ -8,7 +8,7 @@
     (一部改変)
 
 
-# 技術仕様(要約)
+# ●技術仕様(要約)
 
 1. **技術スタック**: React 19 / TypeScript 5.6 / CRA、UIはSmartHR UI v99、状態管理はJotai + Context、ルーティングはreact-router v7、HTTPはAxios。
 2. **構成**: `pages → components → hooks → api` の一方向。`store/`(atoms)、`i18n/`、`utils/`、`types/` を分離。
