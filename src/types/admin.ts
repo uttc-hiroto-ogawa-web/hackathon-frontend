@@ -60,7 +60,7 @@ export type AdminUserSearchParams = {
   status: UserStatus[];
   from: string;
   to: string;
-  sort: "created_at" | "username" | "last_login_at";
+  sort: "created_at" | "last_login_at";
   order: "asc" | "desc";
 };
 

@@ -22,7 +22,7 @@ const categoryOptions = [
 const sortOptions = (userScoped: boolean) => [
   { value: "time", label: "ログ日時" },
   { value: "category", label: "活動の種類" },
-  ...(userScoped ? [] : [{ value: "user", label: "ユーザー名" }]),
+  ...(userScoped ? [] : [{ value: "user", label: "ユーザーID" }]),
 ];
 
 const orderOptions = [
@@ -99,7 +99,7 @@ export const ActivitySearchForm: FC<Props> = ({ value, onSearch, userScoped = fa
                 />
               </FormControl>
               {!userScoped && (
-                <FormControl label="ユーザー名">
+                <FormControl label="ユーザー名(完全一致)">
                   <Input
                     name="username"
                     value={draft.username}

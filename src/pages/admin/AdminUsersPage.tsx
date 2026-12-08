@@ -24,7 +24,6 @@ const STATUS_OPTIONS: { value: UserStatus; label: string }[] = [
 const SORT_OPTIONS = [
   { value: "created_at", label: "登録日時" },
   { value: "last_login_at", label: "最終ログイン" },
-  { value: "username", label: "ユーザー名" },
 ];
 const ORDER_OPTIONS = [
   { value: "desc", label: "降順(新しい順・Z→A)" },
@@ -95,7 +94,7 @@ export const AdminUsersPage: FC = () => {
             <Cluster gap={1} align="end">
               <FormControl
                 label="キーワード"
-                helpMessage="ユーザー名・名前・メールアドレスなど。空白区切りで、すべてを含むものを探します"
+                helpMessage="ユーザー名またはメールアドレス(完全一致)、またはユーザーID。空白区切りで、すべてに当てはまるものを探します(個人情報は暗号化して保存しているため、部分一致はできません)"
               >
                 <Input
                   name="keyword"

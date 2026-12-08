@@ -192,7 +192,7 @@ export const AdminRolesPage: FC = () => {
               <Stack gap={1}>
                 <h3 className="admin-h3">権限を付与する</h3>
                 <Cluster gap={1} align="end">
-                  <FormControl label="ユーザーを検索" helpMessage="ユーザー名・メールアドレスなど(利用中のユーザーだけ)">
+                  <FormControl label="ユーザーを検索" helpMessage="ユーザー名またはメールアドレス(完全一致)、またはユーザーID(利用中のユーザーだけ)">
                     <Input name="keyword" value={keyword} maxLength={50} onChange={(e) => setKeyword(e.target.value)} />
                   </FormControl>
                   <Button type="submit" size="S">
