@@ -61,7 +61,7 @@
     "@storybook/addon-actions": "^9.0.8",
     "@storybook/addon-docs": "^10.6.0",
     "@storybook/preset-create-react-app": "^10.6.8",
-    "@storybook/react-webpack5": "^10.6.0",
+    "@storybook/react-webpack5": "^11.0.2",
     "eslint-plugin-storybook": "^10.6.0",
     "http-proxy-middleware": "^2.0.12",
     "prop-types": "latest",
