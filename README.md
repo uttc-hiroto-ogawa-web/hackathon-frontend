@@ -1,7 +1,7 @@
 # ●Credits
 
 - **UI**:SmartHR UI(https://smarthr.design/)
-- **画像(favicon)**:ICOON MONO(https://icooon-mono.com/)(一部改変)
+- **画像(favicon)**:ICOON MONO(https://icooon-mono.com/) (一部改変)
 
 
 # ●技術仕様(フロントエンド)
