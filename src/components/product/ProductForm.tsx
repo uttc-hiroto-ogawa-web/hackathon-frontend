@@ -78,7 +78,7 @@ export const ProductForm: FC = () => {
             {tm(PROHIBITED_MESSAGE)}
           </ResponseMessage>
         )}
-        <FormControl label={t("価格（円）（必須）")} helpMessage={t("1〜10,000,000の整数")}>
+        <FormControl label={t("価格（円）（必須）")} helpMessage={t("1〜200,000の整数")}>
           <Input
             name="price"
             inputMode="numeric"

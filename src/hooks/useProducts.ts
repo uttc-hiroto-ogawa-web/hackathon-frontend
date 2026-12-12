@@ -399,7 +399,7 @@ export const useProductForm = () => {
       return null;
     }
     if (!form.price.trim() || !isValidPrice(price)) {
-      setFormError("価格は1〜10,000,000の整数で入力してください。");
+      setFormError("価格は1〜200,000の整数で入力してください。");
       return null;
     }
     if (form.description.trim().length === 0) {

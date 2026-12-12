@@ -93,6 +93,8 @@ describe("validation", () => {
     expect(isValidPrice(1)).toBe(true);
     expect(isValidPrice(0)).toBe(false);
     expect(isValidPrice(1.5)).toBe(false);
+    expect(isValidPrice(200_000)).toBe(true);
+    expect(isValidPrice(200_001)).toBe(false);
   });
 
   test("validateProfile collects errors per field", () => {

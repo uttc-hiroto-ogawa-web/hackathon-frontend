@@ -87,8 +87,11 @@ export const isValidPassword = (password: string): boolean => {
   return kinds >= 2;
 };
 
+/** 出品価格の上限(円)。バックエンド usecase/product_usecase.go の maxPrice と一致させる */
+export const MAX_LISTING_PRICE = 200_000;
+
 export const isValidPrice = (price: number): boolean =>
-  Number.isInteger(price) && price >= 1 && price <= 10_000_000;
+  Number.isInteger(price) && price >= 1 && price <= MAX_LISTING_PRICE;
 
 // ---- 画面から使う「エラー文言を返す」形式 ----
 
